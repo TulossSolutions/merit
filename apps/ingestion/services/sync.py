@@ -7,19 +7,25 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.text import slugify
 from apps.football.models import CompetitionSeason, Fixture, Player, PlayerFixture, PlayerFixtureMetric, PlayerTeamSeason, Team, TeamCompetitionSeason
-from apps.ingestion.models import PlayerPositionProfile,RawProviderPayload
+from apps.ingestion.models import FixtureIdentityReview,PlayerPositionProfile,RawProviderPayload
 from apps.ingestion.providers.base import ProviderRequestLimitReached
 from apps.ingestion.providers.positions import normalize_position
 from apps.football.award_periods import award_year,ensure_award_period
 from .positions import active_position_overrides,latest_reviews
 from .reviews import resolve_provider_aliases
+from .identity import REJECTION_THRESHOLD_PERCENT,evidence_digest,evidence_payload
 
 logger=logging.getLogger(__name__)
 
 @transaction.atomic
 def ingest_fixture_bundle(bundle, competition_season, provider="mock", request_path="", retain_raw=True):
     invalid_playing_rows=[]
+    playing_players=sum(row.minutes>0 for row in bundle.participations)
+    approval_required=False
+    identity_decision=FixtureIdentityReview.Decision.PENDING
+    digest=None
     if provider=="api_football":
+        Fixture.objects.select_for_update().filter(provider=provider,provider_id=bundle.fixture.id).first()
         invalid_playing_rows=[row for row in bundle.participations if str(row.player.id)=="0" and row.minutes>0]
         valid_rows=tuple(row for row in bundle.participations if str(row.player.id)!="0")
         bundle=replace(bundle,participations=valid_rows)
@@ -29,17 +35,33 @@ def ingest_fixture_bundle(bundle, competition_season, provider="mock", request_p
     if len(identities)!=len(set(identities)):
         raise ValidationError("Duplicate canonical player in fixture bundle; identity evidence review required")
     if invalid_playing_rows:
-        review={"reason":"playing_player_without_provider_identity", "policy":"whole_fixture_unavailable",
+        digest=evidence_digest(bundle.raw_payload)
+        approval_required=len(invalid_playing_rows)*100>=playing_players*REJECTION_THRESHOLD_PERCENT
+        if approval_required:
+            identity_decision=FixtureIdentityReview.objects.filter(fixture__provider=provider,
+                fixture__provider_id=bundle.fixture.id,evidence_sha256=digest).values_list("decision",flat=True).first() or identity_decision
+        excluded=approval_required and identity_decision!=FixtureIdentityReview.Decision.IMPORT
+        policy=("whole_fixture_rejected" if identity_decision==FixtureIdentityReview.Decision.REJECT else
+            "pending_admin_decision") if excluded else "identified_players_only"
+        review={"reason":"playing_player_without_provider_identity", "policy":policy,
+            "playing_players":playing_players,"invalid_players":len(invalid_playing_rows),
+            "threshold_percent":REJECTION_THRESHOLD_PERCENT,"evidence_sha256":digest,
             "players":[{"name":row.player.name,"team_id":row.team_id,"minutes":row.minutes} for row in invalid_playing_rows]}
-        bundle=replace(bundle,participations=(),raw_payload={**bundle.raw_payload,"merit_identity_review":review})
-        logger.warning("fixture_player_identity_unavailable fixture=%s affected_players=%s",bundle.fixture.id,len(invalid_playing_rows))
-    if retain_raw:
+        bundle=replace(bundle,participations=() if excluded else bundle.participations,
+            raw_payload={**evidence_payload(bundle.raw_payload),"merit_identity_review":review})
+        logger.warning("fixture_player_identity_review fixture=%s affected_players=%s policy=%s",bundle.fixture.id,len(invalid_playing_rows),policy)
+    source=None
+    # Approval always needs a retained source, including a local replay without new API requests.
+    if retain_raw or approval_required:
         raw=json.dumps(bundle.raw_payload,sort_keys=True,separators=(",",":"),default=str).encode()
-        RawProviderPayload.objects.create(provider=provider,resource_type="fixture",provider_resource_id=bundle.fixture.id,request_path=request_path,payload=bundle.raw_payload,payload_sha256=hashlib.sha256(raw).hexdigest(),http_status=200)
+        source=RawProviderPayload.objects.create(provider=provider,resource_type="fixture",provider_resource_id=bundle.fixture.id,request_path=request_path,payload=bundle.raw_payload,payload_sha256=hashlib.sha256(raw).hexdigest(),http_status=200)
     teams={}
     for data in (bundle.fixture.home_team,bundle.fixture.away_team):
         teams[data.id],_=Team.objects.update_or_create(provider=provider,provider_id=data.id,defaults={"name":data.name,"slug":slugify(data.name),"short_name":data.short_name,"country_code":data.country_code,"logo_url":data.logo_url})
     fixture,_=Fixture.objects.update_or_create(provider=provider,provider_id=bundle.fixture.id,defaults={"competition_season":competition_season,"home_team":teams[bundle.fixture.home_team.id],"away_team":teams[bundle.fixture.away_team.id],"starts_at":bundle.fixture.starts_at,"status":bundle.fixture.status,"home_score":bundle.fixture.home_score,"away_score":bundle.fixture.away_score,"stage_name":bundle.fixture.stage_name,"round_name":bundle.fixture.round_name})
+    if approval_required:
+        FixtureIdentityReview.objects.get_or_create(fixture=fixture,evidence_sha256=digest,defaults={
+            "source_payload":source,"playing_players":playing_players,"invalid_players":len(invalid_playing_rows)})
     if competition_season.competition.participant_type=="NATIONAL":
         fixture.award_season=ensure_award_period(award_year(fixture.starts_at.date()))
         fixture.save(update_fields=["award_season","updated_at"])

@@ -1,0 +1,15 @@
+[Unit]
+Description=Merit weekly player-statistics rejection and coverage report
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=contabo
+Group=www-data
+WorkingDirectory=/var/www/x.tuloss.com/ranked
+EnvironmentFile=/var/www/x.tuloss.com/ranked/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+Environment=MERIT_PRODUCTION_ALERTS=True
+ExecStart=/var/www/x.tuloss.com/ranked/.venv/bin/python manage.py send_weekly_player_stats_report
+TimeoutStartSec=10min

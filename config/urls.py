@@ -1,5 +1,7 @@
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.urls import path
+from django.urls import reverse_lazy
 from django.contrib.sitemaps.views import sitemap
 from apps.core.sitemaps import PlayerSitemap,SeasonSitemap,StaticSitemap
 from apps.core import views as core
@@ -20,5 +22,9 @@ urlpatterns=[
     path("manifesto/",core.manifesto,name="manifesto"),
     path("methodology/changelog/",core.changelog,name="changelog"),
     path("seasons/<slug:slug>/",core.season_archive,name="season_archive"),
+    path("admin/password-setup/<uidb64>/<token>/",auth_views.PasswordResetConfirmView.as_view(
+        success_url=reverse_lazy("admin_password_setup_complete")),name="admin_password_setup_confirm"),
+    path("admin/password-setup-complete/",auth_views.PasswordResetCompleteView.as_view(
+        template_name="admin/ingestion/password_setup_complete.html"),name="admin_password_setup_complete"),
     path("admin/",admin.site.urls),
 ]

@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from apps.football.models import Fixture, Player, Position
 
 class RawProviderPayload(models.Model):
@@ -67,3 +68,23 @@ class FixtureStatReconstruction(models.Model):
     class Meta:
         constraints=[models.UniqueConstraint(fields=["version","fixture"],name="uniq_fixture_reconstruction_version")]
         indexes=[models.Index(fields=["version","status"])]
+
+
+class FixtureIdentityReview(models.Model):
+    class Decision(models.TextChoices):
+        PENDING = "PENDING", "Awaiting admin decision"
+        REJECT = "REJECT", "Reject entire match"
+        IMPORT = "IMPORT", "Import identifiable players only"
+
+    fixture = models.ForeignKey(Fixture, on_delete=models.PROTECT, related_name="identity_reviews")
+    source_payload = models.ForeignKey(RawProviderPayload, on_delete=models.PROTECT)
+    evidence_sha256 = models.CharField(max_length=64)
+    playing_players = models.PositiveIntegerField()
+    invalid_players = models.PositiveIntegerField()
+    decision = models.CharField(max_length=10, choices=Decision.choices, default=Decision.PENDING)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, blank=True, null=True)
+    decided_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["fixture", "evidence_sha256"], name="uniq_fixture_identity_evidence")]
