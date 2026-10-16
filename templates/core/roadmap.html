@@ -4,52 +4,43 @@
   <p class="eyebrow">Beyond the MVP</p>
   <h1>Public roadmap</h1>
   <p class="home-deck">Future candidates, not delivery commitments. Struck-through items are implemented; archive data loading remains a separate process.</p>
+  <p class="roadmap-help">Vote on features, not footballers. One vote per item per browser and public IP; shared networks may share a vote. You can change your vote in the original browser. Votes do not affect player scores or item order.</p>
 </section>
 
+{% if feedback_error %}<p class="notice" role="alert">{{ feedback_error }}</p>{% endif %}
+
 <div class="grid md:grid-cols-2 gap-px bg-line border border-line">
-  <section class="bg-white p-6">
-    <p class="eyebrow">Scoring depth</p>
-    <h2>Better role context</h2>
+  {% for section in sections %}
+  <section class="bg-white p-6" id="roadmap-section-{{ section.key }}">
+    <p class="eyebrow">{{ section.label }}</p>
+    <h2>{{ section.heading }}</h2>
     <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-      <li>DM, CM, AM, CB, FB, and WB sub-position scoring</li>
-      <li>Post-shot expected goals and goalkeeper goals prevented</li>
-      <li>Expected goals and expected assists enrichment</li>
-      <li>Possession-adjusted defensive statistics</li>
-      <li>Yellow and red card impact on scores</li>
+      {% for item in section.items %}
+      <li id="roadmap-item-{{ item.pk }}" class="roadmap-item">
+        <div>{% if item.implemented %}<del>{{ item.title }}</del>{% else %}{{ item.title }}{% endif %}{% if item.note %} — {{ item.note }}{% endif %}</div>
+        {% if item.tags %}<p class="roadmap-tags">Tags: {{ item.tags }}</p>{% endif %}
+        <form method="post" action="{% url 'roadmap_vote' item.pk %}" class="roadmap-votes" aria-label="Vote on {{ item.title }}">
+          {% csrf_token %}
+          <button type="submit" name="value" value="1" aria-label="Thumbs up for {{ item.title }}" aria-pressed="{% if item.own_vote == 1 %}true{% else %}false{% endif %}"><span aria-hidden="true">👍</span> {{ item.upvotes }}</button>
+          <button type="submit" name="value" value="-1" aria-label="Thumbs down for {{ item.title }}" aria-pressed="{% if item.own_vote == -1 %}true{% else %}false{% endif %}"><span aria-hidden="true">👎</span> {{ item.downvotes }}</button>
+        </form>
+      </li>
+      {% endfor %}
     </ul>
   </section>
-  <section class="bg-white p-6">
-    <p class="eyebrow">Coverage</p>
-    <h2>More competitions</h2>
-    <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-      <li>Domestic cup support</li>
-      <li><del>World Cup, Euros, Copa América, AFCON, Asian Cup, Gold Cup and UEFA Nations League support</del> — implemented, subject to provider player-stat coverage</li>
-      <li>Women's rankings</li>
-      <li>Coach rankings</li>
-      <li><del>Historical season backfill</del> — resumable batch importer implemented; archive loading in progress</li>
-      <li><del>Participation-weighted trophy contribution</del> — verified campaigns, versioned rules and player breakdowns implemented</li>
-    </ul>
-  </section>
-  <section class="bg-white p-6">
-    <p class="eyebrow">Product</p>
-    <h2>Deeper exploration</h2>
-    <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-      <li>Shareable score cards and images</li>
-      <li>Team pages</li>
-      <li>Weekly movers editorial page</li>
-      <li>Ranking-model backtesting interface</li>
-      <li>Formula sandbox</li>
-    </ul>
-  </section>
-  <section class="bg-white p-6">
-    <p class="eyebrow">Infrastructure</p>
-    <h2>Open and portable</h2>
-    <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-      <li>Public JSON API</li>
-      <li>Sportmonks runtime adapter</li>
-      <li>Webhooks</li>
-      <li>Additional runtime provider adapters</li>
-    </ul>
-  </section>
+  {% endfor %}
 </div>
+
+<section id="suggestion" class="roadmap-feedback">
+  <h2>What should we improve?</h2>
+  <p id="suggestion-help" class="roadmap-help">Share a short suggestion, up to 500 characters. It stays private until an admin approves it and selects a roadmap section. Please do not include personal information.</p>
+  {% if suggestion_received %}<p class="notice" role="status">Thank you. Your suggestion is awaiting admin approval.</p>{% endif %}
+  <form method="post" action="{% url 'roadmap_suggest' %}">
+    {% csrf_token %}
+    <label for="{{ suggestion_form.text.id_for_label }}">{{ suggestion_form.text.label }}</label>
+    {{ suggestion_form.text }}
+    {% for error in suggestion_form.text.errors %}<p role="alert" class="roadmap-help">{{ error }}</p>{% endfor %}
+    <button type="submit" class="button">Submit suggestion</button>
+  </form>
+</section>
 {% endblock %}

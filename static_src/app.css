@@ -78,6 +78,16 @@
 
   /* Shared layout retained for the rest of the site */
   .intro { @apply border-b border-line pb-6 mb-7; }
+  .roadmap-help { @apply mt-3 text-sm leading-6 text-muted max-w-2xl; }
+  .roadmap-item { scroll-margin-top: 7rem; overflow-wrap: anywhere; }
+  .roadmap-votes { @apply flex flex-wrap gap-2 mt-2; }
+  .roadmap-votes button { @apply inline-flex items-center gap-1.5 border border-line rounded px-2.5 py-1 text-xs text-ink cursor-pointer hover:bg-soft focus-visible:outline-2 focus-visible:outline-accent; }
+  .roadmap-votes button[aria-pressed=true] { @apply bg-accent/20 border-accent font-bold; }
+  .roadmap-tags { @apply mt-1 text-xs text-muted; }
+  .roadmap-feedback { @apply mt-8 border border-line p-5 md:p-6; }
+  .roadmap-feedback form { @apply mt-4 flex flex-col items-start gap-3; }
+  .roadmap-feedback label { @apply text-sm font-bold; }
+  .roadmap-suggestion { @apply w-full max-w-2xl border border-line bg-white p-3 text-sm resize-y focus-visible:outline-2 focus-visible:outline-accent; }
   .grid,.compare-grid { @apply grid md:grid-cols-2 gap-4; }
   .card { @apply bg-white border border-line p-5; }
   .card ol { @apply mt-4 divide-y divide-line; }

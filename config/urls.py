@@ -5,6 +5,7 @@ from django.urls import reverse_lazy
 from django.contrib.sitemaps.views import sitemap
 from apps.core.sitemaps import PlayerSitemap,SeasonSitemap,StaticSitemap
 from apps.core import views as core
+from apps.core import roadmap_views as roadmap
 from apps.rankings import views as rankings
 
 urlpatterns=[
@@ -18,7 +19,9 @@ urlpatterns=[
     path("players/<slug:slug>/",rankings.player_detail,name="player_detail"),
     path("compare/",rankings.compare,name="compare"),
     path("methodology/",core.methodology,name="methodology"),
-    path("roadmap/",core.roadmap,name="roadmap"),
+    path("roadmap/",roadmap.index,name="roadmap"),
+    path("roadmap/items/<int:item_id>/vote/",roadmap.vote,name="roadmap_vote"),
+    path("roadmap/suggest/",roadmap.suggest,name="roadmap_suggest"),
     path("manifesto/",core.manifesto,name="manifesto"),
     path("methodology/changelog/",core.changelog,name="changelog"),
     path("seasons/<slug:slug>/",core.season_archive,name="season_archive"),
