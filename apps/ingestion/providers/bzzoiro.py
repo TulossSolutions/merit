@@ -499,8 +499,13 @@ class BzzoiroProvider:
                 if values.get("goals") is not None:
                     metrics.append(ProviderMetric("goals_minus_xg", values["goals"] - xg, None, None, True))
 
-        if (match_flags is None or match_flags.get("xa")) and stats.get("expected_assists") is not None:
+        xa_tracked = (match_flags is None and stats.get("expected_assists") is not None) or (
+            match_flags is not None and match_flags.get("xa")
+        )
+        if xa_tracked:
             xa = _decimal(stats.get("expected_assists"))
+            if xa is None and match_flags is not None and match_flags.get("xa"):
+                xa = Decimal("0")
             if xa is not None:
                 metrics.append(ProviderMetric("expected_assists", xa, None, None, True))
 

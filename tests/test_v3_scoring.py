@@ -36,6 +36,10 @@ def _load_v3():
     return json.loads(Path("scoring_formulas/v3_0.json").read_text(encoding="utf-8"))
 
 
+def _load_v3_1():
+    return json.loads(Path("scoring_formulas/v3_1.json").read_text(encoding="utf-8"))
+
+
 def test_v3_formula_validates_and_rejects_context_adjust_on_signed_metrics():
     cfg = _load_v3()
     checksum = validate_formula(cfg)
@@ -55,6 +59,35 @@ def test_v3_formula_validates_and_rejects_context_adjust_on_signed_metrics():
     bad_neg["positions"]["FWD"]["metrics"][-1]["context_adjust"] = True
     with pytest.raises(ValueError, match="context_adjust is forbidden on NEGATIVE_COUNT_PER90"):
         validate_formula(bad_neg)
+
+    bad_tracked = copy.deepcopy(cfg)
+    bad_tracked["positions"]["FWD"]["metrics"][0]["tracked_minutes_denominator"] = "yes"
+    with pytest.raises(ValueError, match="tracked_minutes_denominator must be a boolean"):
+        validate_formula(bad_tracked)
+
+
+def test_v3_1_formula_validates_and_marks_only_enrichment_tracked():
+    cfg = _load_v3_1()
+    checksum = validate_formula(cfg)
+    assert len(checksum) == 64
+    assert cfg["version"] == "3.1"
+    expected = {
+        "expected_goals_per90",
+        "goals_minus_xg_per90",
+        "expected_assists_per90",
+        "total_progression_per90",
+        "goals_prevented_per90",
+    }
+    found = []
+    for pos, data in cfg["positions"].items():
+        total = sum(Decimal(str(m["weight"])) for m in data["metrics"])
+        assert total == Decimal("1"), f"{pos} sums to {total}"
+        for metric in data["metrics"]:
+            if metric.get("tracked_minutes_denominator"):
+                assert metric["key"] in expected, f"Unexpected flag on {pos}.{metric['key']}"
+                found.append((pos, metric["key"]))
+    assert set(k for _, k in found) == expected
+    assert len(found) == 7
 
 
 def test_bzzoiro_normalize_fixture_emits_v3_metrics_and_handles_untracked_xg():
@@ -158,6 +191,20 @@ def test_bzzoiro_normalize_fixture_emits_v3_metrics_and_handles_untracked_xg():
     assert by_pid["201"]["tackles_won"].value == Decimal("3")
     assert by_pid["201"]["blocks"].value == Decimal("2")
     assert by_pid["201"]["challenges_lost"].value == Decimal("1")
+
+    # xA-tracked match zero-fills None expected_assists; untracked omits it
+    ps_xa_none = copy.deepcopy(ps)
+    ps_xa_none["player_stats"][2]["expected_assists"] = None
+    bundle_xa = normalizer.normalize_fixture({"event": event, "player_stats": ps_xa_none, "lineups": lineups})
+    xa_by_pid = {p.player.id: {m.key: m for m in p.metrics} for p in bundle_xa.participations}
+    assert xa_by_pid["201"]["expected_assists"].value == Decimal("0")
+
+    ps_no_xa = copy.deepcopy(ps)
+    for row in ps_no_xa["player_stats"]:
+        row["expected_assists"] = None
+    bundle_no_xa = normalizer.normalize_fixture({"event": event, "player_stats": ps_no_xa, "lineups": lineups})
+    for part in bundle_no_xa.participations:
+        assert "expected_assists" not in {m.key for m in part.metrics}
 
     # Non-xG qualifying match: no player has expected_goals -> MUST NOT emit expected_goals/goals_minus_xg
     ps_no_xg = copy.deepcopy(ps)
@@ -308,10 +355,10 @@ def test_v3_scoring_engine_shrinkage_blended_z_preferred_source_and_tracked_minu
     rebuild_elo(season)
     saved_cf = PlayerFixture.objects.get(pk=pf_fin.pk).context_factor
 
-    cfg = _load_v3()
+    cfg = _load_v3_1()
     cfg["achievements"] = {"enabled": False, "weight": 0, "points_cap": None, "policy_versions": {}}
     formula = ScoringFormula.objects.create(
-        version="3.0", name=cfg["name"], config=cfg, checksum_sha256=validate_formula(cfg), is_active=True
+        version="3.1", name=cfg["name"], config=cfg, checksum_sha256=validate_formula(cfg), is_active=True
     )
     as_of = datetime(2027, 5, 31, tzinfo=timezone.utc)
     recompute_scores(season, formula, as_of)
@@ -400,3 +447,75 @@ def test_roadmap_v3_migration_is_reversible():
         ],
         implemented=False,
     ).count() == 3
+
+
+@pytest.mark.django_db
+def test_v31_historical_sparse_zero_denominator_and_zero_row_fill():
+    season = Season.objects.create(
+        name="2022/23", slug="2022-23", starts_on=date(2022, 8, 1), ends_on=date(2023, 5, 31)
+    )
+    dom = Competition.objects.create(
+        provider="api_football", provider_id="140", name="La Liga", slug="la-liga",
+        competition_type=Competition.Type.DOMESTIC_LEAGUE, participant_type=Competition.Participants.CLUB,
+        format=Competition.Format.LEAGUE, scope=Competition.Scope.DOMESTIC, is_tracked=True,
+    )
+    cs_dom = CompetitionSeason.objects.create(competition=dom, season=season, provider_season_id="140:2022")
+    t1 = Team.objects.create(provider="api_football", provider_id="1", name="Team A", slug="team-a")
+    t2 = Team.objects.create(provider="api_football", provider_id="2", name="Team B", slug="team-b")
+    TeamCompetitionSeason.objects.create(team=t1, competition_season=cs_dom)
+    TeamCompetitionSeason.objects.create(team=t2, competition_season=cs_dom)
+    raw_src = RawProviderPayload.objects.create(
+        provider="api_football", resource_type="player_profile", provider_resource_id="1",
+        request_path="players/profiles", payload={}, payload_sha256="b" * 64, http_status=200,
+    )
+
+    def mk_fwd(pid, name):
+        pl = Player.objects.create(provider="api_football", provider_id=pid, name=name, primary_position=Position.FWD)
+        PlayerPositionProfile.objects.create(
+            player=pl, position=Position.FWD, provider_position="Attacker", source_payload=raw_src,
+            checked_at=datetime(2023, 6, 1, tzinfo=timezone.utc), reason="",
+        )
+        return pl
+
+    pl_a = mk_fwd("1", "One Assist")
+    pl_b = mk_fwd("2", "Zero Assist")
+    pl_c = mk_fwd("3", "Ten Assists")
+
+    for i in range(1, 31):
+        fix = Fixture.objects.create(
+            provider="api_football", provider_id=f"hist-{i}", competition_season=cs_dom,
+            home_team=t1, away_team=t2,
+            starts_at=datetime(2022, 8 + (i // 10), (i % 28) + 1, 15, 0, tzinfo=timezone.utc),
+            status=Fixture.Status.FINISHED, home_score=2, away_score=0,
+            stats_ingested_at=datetime(2023, 6, 1, tzinfo=timezone.utc), available_minutes=90,
+        )
+        for pl in (pl_a, pl_b, pl_c):
+            pf = PlayerFixture.objects.create(
+                fixture=fix, player=pl, team=t1, opponent=t2, position=Position.FWD, started=True, minutes=90
+            )
+            # Identical baseline goals (no context factor) so score gap comes strictly from assists
+            PlayerFixtureMetric.objects.create(player_fixture=pf, metric_key="goals", value=Decimal("0"))
+            # Sparse api_football behavior: ONLY emit assists row when value > 0
+            if pl == pl_a and i == 1:
+                PlayerFixtureMetric.objects.create(player_fixture=pf, metric_key="assists", value=Decimal("1"))
+            elif pl == pl_c and i <= 10:
+                PlayerFixtureMetric.objects.create(player_fixture=pf, metric_key="assists", value=Decimal("1"))
+
+    cfg = _load_v3_1()
+    cfg["achievements"] = {"enabled": False, "weight": 0, "points_cap": None, "policy_versions": {}}
+    formula = ScoringFormula.objects.create(
+        version="3.1", name=cfg["name"], config=cfg, checksum_sha256=validate_formula(cfg), is_active=True
+    )
+    as_of = datetime(2023, 5, 31, tzinfo=timezone.utc)
+    recompute_scores(season, formula, as_of)
+
+    sa = PlayerSeasonScore.objects.get(season=season, player=pl_a, formula=formula, as_of=as_of)
+    sb = PlayerSeasonScore.objects.get(season=season, player=pl_b, formula=formula, as_of=as_of)
+    sc = PlayerSeasonScore.objects.get(season=season, player=pl_c, formula=formula, as_of=as_of)
+
+    assert sa.metric_breakdown["assists_per90"]["active"] is True
+    assert sa.metric_breakdown["assists_per90"]["raw_value"] == pytest.approx(1 / 30, abs=0.002)
+    assert sb.metric_breakdown["assists_per90"]["raw_value"] == 0.0
+    assert sc.metric_breakdown["assists_per90"]["raw_value"] == pytest.approx(10 / 30, abs=0.01)
+    assert sb.metric_breakdown["assists_per90"]["percentile"] is not None
+    assert sb.performance_score < sa.performance_score < sc.performance_score

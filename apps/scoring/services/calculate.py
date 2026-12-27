@@ -71,27 +71,35 @@ def _piecewise_availability(minutes, curve, progress):
         return mins/t1*ts
     return min(Decimal("100"),ts+(mins-t1)/(t2-t1)*(Decimal("100")-ts))
 
-def _aggregate_components(rows, metric, source_key, award_position=None, context_overrides=None):
+def _aggregate_components(rows, metric, source_key, award_position=None, context_overrides=None, metrics_by_pf=None):
     if metric["aggregation"]=="DERIVED_RATE" and source_key=="clean_sheet":
         eligible=[r for r in rows if (award_position==Position.GK or (award_position is None and r.position==Position.GK)) and r.minutes>=60]
         if not eligible: return None
         clean=sum(1 for r in eligible if (r.team_id==r.fixture.home_team_id and r.fixture.away_score==0) or (r.team_id==r.fixture.away_team_id and r.fixture.home_score==0))
         return ("RATE", Decimal(clean), Decimal(len(eligible)))
     available=[]
-    for row in rows:
-        item=next((m for m in row.metrics.all() if m.metric_key==source_key and m.is_available),None)
-        if item: available.append((row,item))
+    if metrics_by_pf is not None:
+        for row in rows:
+            item=metrics_by_pf.get(row.pk,{}).get(source_key)
+            if item: available.append((row,item))
+    else:
+        for row in rows:
+            item=next((m for m in row.metrics.all() if m.metric_key==source_key and m.is_available),None)
+            if item: available.append((row,item))
     if not available: return None
     agg=metric["aggregation"]
     if agg=="RATE":
         numerator=sum((m.numerator for _,m in available if m.numerator is not None),Decimal("0"))
         denominator=sum((m.denominator for _,m in available if m.denominator is not None),Decimal("0"))
         return ("RATE", numerator, denominator)
-    avail_minutes=sum(r.minutes for r,_ in available)
-    if not avail_minutes: return None
+    if metric.get("tracked_minutes_denominator"):
+        denom_minutes=sum(r.minutes for r,_ in available)
+    else:
+        denom_minutes=sum(r.minutes for r in rows)
+    if not denom_minutes: return None
     use_ctx=bool(metric.get("context_adjust") and agg=="COUNT_PER90")
     total=sum(((m.value or Decimal("0"))*(_f3_context_factor(r,context_overrides) if use_ctx else Decimal("1")) for r,m in available),Decimal("0"))
-    return ("COUNT", total, Decimal(avail_minutes))
+    return ("COUNT", total, Decimal(denom_minutes))
 
 def _aggregate(rows,metric,award_position=None):
     key=metric["source"]; available=[]; minutes=sum(r.minutes for r in rows)
@@ -126,6 +134,13 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
     avail_curve=configs.get("availability_curve")
     elig_minutes=season.eligibility_minutes(as_of.date())
 
+    # Pre-index available metrics once per PlayerFixture to avoid O(M * K) scans
+    metrics_by_pf={
+        r.pk:{m.metric_key:m for m in r.metrics.all() if m.is_available}
+        for items in player_rows.values()
+        for r in items
+    }
+
     # Resolve preferred_source -> source fallback per metric using pop180 coverage
     source_used={}; coverage={}; active={}
     components={pid:{} for pid in player_rows}
@@ -134,14 +149,14 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
         key=metric["key"]; primary=metric["source"]; preferred=metric.get("preferred_source")
         chosen=primary
         if preferred:
-            pref_comp={pid:_aggregate_components(player_rows[pid],metric,preferred,position if profile_based else None,context_overrides) for pid in pop180}
+            pref_comp={pid:_aggregate_components(player_rows[pid],metric,preferred,position if profile_based else None,context_overrides,metrics_by_pf=metrics_by_pf) for pid in pop180}
             pref_nonnull=sum(1 for pid in pop180 if pref_comp[pid] is not None and (pref_comp[pid][0]!="RATE" or pref_comp[pid][2]>0))
             pref_cov=(Decimal(pref_nonnull)/Decimal(len(pop180))) if pop180 else Decimal("0")
             if pref_cov>=threshold:
                 chosen=preferred
         source_used[key]=chosen
         for pid,items in player_rows.items():
-            comp=_aggregate_components(items,metric,chosen,position if profile_based else None,context_overrides)
+            comp=_aggregate_components(items,metric,chosen,position if profile_based else None,context_overrides,metrics_by_pf=metrics_by_pf)
             components[pid][key]=comp
             if comp is None:
                 raw_display[pid][key]=None
@@ -155,6 +170,13 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
             any_tracked=sum(1 for pid in pop180 if components[pid][key] is not None)
             if pop180 and (Decimal(any_tracked)/Decimal(len(pop180)))>=threshold:
                 is_act=True
+        if is_act and metric["aggregation"] in ("COUNT_PER90","NEGATIVE_COUNT_PER90") and not metric.get("tracked_minutes_denominator"):
+            for pid,items in player_rows.items():
+                if components[pid][key] is None:
+                    minutes=sum(x.minutes for x in items)
+                    if minutes>0:
+                        components[pid][key]=("COUNT", Decimal("0"), Decimal(minutes))
+                        raw_display[pid][key]=Decimal("0")
         active[key]=is_act
         coverage[key]={"coverage":float(cov),"active":is_act,"source_used":chosen}
 

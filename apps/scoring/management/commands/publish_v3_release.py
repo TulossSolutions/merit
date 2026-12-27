@@ -123,17 +123,20 @@ class Command(BaseCommand):
     help = "Backfill 2026/27 Bzzoiro v3.0 metrics from retained payloads, activate v3.0, and publish all published seasons."
 
     def add_arguments(self, parser):
-        parser.add_argument("--apply", action="store_true", help="Execute DB writes and publish additive v3.0 snapshots.")
+        parser.add_argument("--apply", action="store_true", help="Execute DB writes and publish additive formula snapshots.")
         parser.add_argument("--seasons", nargs="*", help="Optional subset of season slugs (default: all published seasons).")
         parser.add_argument("--skip-backfill", action="store_true", help="Skip backfilling 2026/27 Bzzoiro metrics.")
+        parser.add_argument("--formula-version", default="3.1", help="Formula version to publish (default: 3.1).")
 
     def handle(self, *args, **options):
-        path = settings.BASE_DIR / "scoring_formulas" / "v3_0.json"
+        version = str(options["formula_version"]).strip()
+        filename = f"v{version.replace('.', '_')}.json"
+        path = settings.BASE_DIR / "scoring_formulas" / filename
         try:
             config = json.loads(path.read_text(encoding="utf-8"))
             checksum = validate_formula(config)
-            if config.get("version") != "3.0":
-                raise ValueError("Expected formula version 3.0")
+            if config.get("version") != version:
+                raise ValueError(f"Expected formula version {version}, got {config.get('version')}")
             for identity, review in (config.get("position_overrides") or {}).items():
                 src_path = settings.BASE_DIR / review["source_path"]
                 digest = hashlib.sha256(src_path.read_bytes()).hexdigest()
@@ -150,9 +153,9 @@ class Command(BaseCommand):
             if not options["apply"]:
                 bf = {"fixtures": 0, "metrics_upserted": 0} if options["skip_backfill"] else _backfill_bzzoiro_v3_metrics(apply=False)
                 self.stdout.write(
-                    f"Dry run v3.0 (checksum={checksum[:12]}...): "
+                    f"Dry run v{version} (checksum={checksum[:12]}...): "
                     f"would backfill {bf['metrics_upserted']} metrics across {bf['fixtures']} 2026/27 fixtures "
-                    f"and publish additive v3.0 snapshots for {len(seasons)} season(s): "
+                    f"and publish additive v{version} snapshots for {len(seasons)} season(s): "
                     f"{', '.join(s.slug for s in seasons)}. API calls: 0"
                 )
                 return
@@ -164,12 +167,12 @@ class Command(BaseCommand):
                 if not options["skip_backfill"]:
                     bf = _backfill_bzzoiro_v3_metrics(apply=True)
                     self.stdout.write(
-                        f"Backfilled {bf['metrics_upserted']} v3.0 metrics across {bf['fixtures']} 2026/27 fixtures (API calls: 0)."
+                        f"Backfilled {bf['metrics_upserted']} v{version} metrics across {bf['fixtures']} 2026/27 fixtures (API calls: 0)."
                     )
 
                 with transaction.atomic():
                     formula, created = ScoringFormula.objects.get_or_create(
-                        version="3.0",
+                        version=version,
                         defaults={
                             "name": config["name"],
                             "config": config,
@@ -179,7 +182,7 @@ class Command(BaseCommand):
                         },
                     )
                     if not created and (formula.checksum_sha256 != checksum or formula.config != config):
-                        raise ValueError("Immutable formula v3.0 already exists with different rules")
+                        raise ValueError(f"Immutable formula v{version} already exists with different rules")
                     ScoringFormula.objects.filter(is_active=True).exclude(pk=formula.pk).update(is_active=False)
                     if not formula.is_active:
                         formula.is_active = True
@@ -211,7 +214,7 @@ class Command(BaseCommand):
                         is_public=True,
                     ).first()
                     if existing:
-                        self.stdout.write(f"  {season.slug}: v3.0 snapshot {existing.pk} already published at {cutoff.isoformat()}")
+                        self.stdout.write(f"  {season.slug}: v{version} snapshot {existing.pk} already published at {cutoff.isoformat()}")
                         continue
                     allow_unavail = (base_snap.coverage_summary or {}).get("policy") == "covered_matches"
                     with transaction.atomic():
@@ -220,7 +223,7 @@ class Command(BaseCommand):
                     published_any = True
                     self.stdout.write(
                         self.style.SUCCESS(
-                            f"  {season.slug}: published v3.0 snapshot {snapshot.pk} "
+                            f"  {season.slug}: published v{version} snapshot {snapshot.pk} "
                             f"({snapshot.entries.count()} entries, cutoff={cutoff.isoformat()}, "
                             f"coverage={(snapshot.coverage_summary or {}).get('percent')}%)"
                         )
@@ -228,6 +231,6 @@ class Command(BaseCommand):
 
                 if published_any:
                     cache.clear()
-                self.stdout.write(self.style.SUCCESS("Merit v3.0 release complete. API calls: 0."))
+                self.stdout.write(self.style.SUCCESS(f"Merit v{version} release complete. API calls: 0."))
         except (OSError, ValueError, ValidationError) as exc:
-            raise CommandError(f"v3.0 release blocked: {exc}") from exc
+            raise CommandError(f"v{version} release blocked: {exc}") from exc

@@ -1,0 +1,583 @@
+{
+  "version": "3.1",
+  "name": "Merit v3.1 — Historical denominator and zero-count fix",
+  "coverage_threshold": 0.15,
+  "performance_weight": 0.92,
+  "availability_weight": 0.08,
+  "scoring_method": "blended_z_percentile",
+  "z_blend": 0.5,
+  "z_span": 4.0,
+  "cohort_min_minutes": 450,
+  "shrinkage": {
+    "count_minutes": 450,
+    "rate_prior": 20,
+    "clean_sheet_prior": 10,
+    "penalty_prior": 4
+  },
+  "availability_curve": {
+    "type": "piecewise",
+    "target_minutes": 2700,
+    "target_score": 85,
+    "max_minutes": 4050
+  },
+  "context_overrides": {
+    "max_factor": 1.35,
+    "stage_weights": {
+      "group": 1.05,
+      "playoff": 1.07,
+      "r16": 1.1,
+      "quarter": 1.15,
+      "semi": 1.2,
+      "final": 1.25,
+      "third_place": 1.12
+    }
+  },
+  "notes": "Immutable bugfix superseding v3.0. On historical api_football seasons (2015/16-2025/26), PlayerFixtureMetric omits 0-value rows for sparse count metrics (assists, shots_on_target, key_passes, successful_dribbles, tackles, interceptions). v3.0 divided those counts by minutes of matches with a metric row instead of total season minutes, inflating per-90 rates (e.g. Messi assists_per90 1.15-1.29) and dropping 0-row players via weight renormalization. v3.1 restricts tracked-match denominators strictly to the 5 match-gated enrichment metrics (expected_goals_per90, goals_minus_xg_per90, expected_assists_per90, total_progression_per90, goals_prevented_per90) via tracked_minutes_denominator=true, divides all standard count metrics by total season minutes, and zero-fills omitted rows for active standard count metrics. Also zero-fills expected_assists in xA-tracked Bzzoiro matches. All weights, overrides, and achievement policies are unchanged from v3.0.",
+  "positions": {
+    "FWD": {
+      "metrics": [
+        {
+          "key": "goals_per90",
+          "label": "Goals / 90",
+          "source": "goals",
+          "weight": 0.31,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "expected_goals_per90",
+          "label": "Expected goals / 90",
+          "source": "expected_goals",
+          "weight": 0.1,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "assists_per90",
+          "label": "Assists / 90",
+          "source": "assists",
+          "weight": 0.14,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "expected_assists_per90",
+          "label": "Expected assists / 90",
+          "source": "expected_assists",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "shots_on_target_per90",
+          "label": "Shots on target / 90",
+          "source": "shots_on_target",
+          "weight": 0.1,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "key_passes_per90",
+          "label": "Key passes / 90",
+          "source": "key_passes",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "successful_dribbles_per90",
+          "label": "Successful dribbles / 90",
+          "source": "successful_dribbles",
+          "weight": 0.07,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "goals_minus_xg_per90",
+          "label": "Finishing (G - xG) / 90",
+          "source": "goals_minus_xg",
+          "weight": 0.05,
+          "aggregation": "SIGNED_PER90",
+          "direction": "positive",
+          "context_adjust": false,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "duel_win_rate",
+          "label": "Duel win rate",
+          "source": "duels",
+          "weight": 0.04,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "disciplinary_cards_per90",
+          "label": "Card points / 90",
+          "source": "card_points",
+          "weight": 0.03,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        }
+      ]
+    },
+    "MID": {
+      "metrics": [
+        {
+          "key": "key_passes_per90",
+          "label": "Key passes / 90",
+          "source": "key_passes",
+          "weight": 0.11,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "expected_assists_per90",
+          "label": "Expected assists / 90",
+          "source": "expected_assists",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "assists_per90",
+          "label": "Assists / 90",
+          "source": "assists",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "total_progression_per90",
+          "label": "Total progression / 90",
+          "source": "total_progression",
+          "weight": 0.1,
+          "aggregation": "SIGNED_PER90",
+          "direction": "positive",
+          "context_adjust": false,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "accurate_passes_per90",
+          "label": "Accurate passes / 90",
+          "source": "accurate_passes",
+          "weight": 0.09,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "pass_accuracy",
+          "label": "Pass accuracy",
+          "source": "passes",
+          "weight": 0.06,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "interceptions_per90",
+          "label": "Interceptions / 90",
+          "source": "interceptions",
+          "weight": 0.11,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "tackles_per90",
+          "label": "Tackles won / 90",
+          "source": "tackles",
+          "preferred_source": "tackles_won",
+          "weight": 0.1,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "duel_win_rate",
+          "label": "Duel win rate",
+          "source": "duels",
+          "weight": 0.08,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "successful_dribbles_per90",
+          "label": "Successful dribbles / 90",
+          "source": "successful_dribbles",
+          "weight": 0.07,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "goals_per90",
+          "label": "Goals / 90",
+          "source": "goals",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "disciplinary_cards_per90",
+          "label": "Card points / 90",
+          "source": "card_points",
+          "weight": 0.04,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        }
+      ]
+    },
+    "DEF": {
+      "metrics": [
+        {
+          "key": "duel_win_rate",
+          "label": "Duel win rate",
+          "source": "duels",
+          "weight": 0.14,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "aerial_duel_win_rate",
+          "label": "Aerial duel win rate",
+          "source": "aerial_duels",
+          "weight": 0.11,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "interceptions_per90",
+          "label": "Interceptions / 90",
+          "source": "interceptions",
+          "weight": 0.13,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "tackles_per90",
+          "label": "Tackles won / 90",
+          "source": "tackles",
+          "preferred_source": "tackles_won",
+          "weight": 0.13,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "clearances_per90",
+          "label": "Clearances / 90",
+          "source": "clearances",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "recoveries_per90",
+          "label": "Recoveries / 90",
+          "source": "recoveries",
+          "weight": 0.08,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "blocks_per90",
+          "label": "Blocks / 90",
+          "source": "blocks",
+          "weight": 0.06,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "total_progression_per90",
+          "label": "Total progression / 90",
+          "source": "total_progression",
+          "weight": 0.07,
+          "aggregation": "SIGNED_PER90",
+          "direction": "positive",
+          "context_adjust": false,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "accurate_passes_per90",
+          "label": "Accurate passes / 90",
+          "source": "accurate_passes",
+          "weight": 0.06,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "pass_accuracy",
+          "label": "Pass accuracy",
+          "source": "passes",
+          "weight": 0.03,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "challenges_lost_per90",
+          "label": "Dribbled past / 90",
+          "source": "challenges_lost",
+          "weight": 0.04,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        },
+        {
+          "key": "errors_leading_to_goal_per90",
+          "label": "Errors leading to goal / 90",
+          "source": "errors_leading_to_goal",
+          "weight": 0.03,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        },
+        {
+          "key": "disciplinary_cards_per90",
+          "label": "Card points / 90",
+          "source": "card_points",
+          "weight": 0.04,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        }
+      ]
+    },
+    "GK": {
+      "metrics": [
+        {
+          "key": "goals_prevented_per90",
+          "label": "Goals prevented / 90",
+          "source": "goals_prevented",
+          "weight": 0.26,
+          "aggregation": "SIGNED_PER90",
+          "direction": "positive",
+          "context_adjust": false,
+          "tracked_minutes_denominator": true
+        },
+        {
+          "key": "save_percentage",
+          "label": "Save percentage",
+          "source": "saves",
+          "weight": 0.2,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "saves_per90",
+          "label": "Saves / 90",
+          "source": "saves",
+          "weight": 0.12,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "clean_sheet_rate",
+          "label": "Clean-sheet rate",
+          "source": "clean_sheet",
+          "weight": 0.12,
+          "aggregation": "DERIVED_RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "goals_conceded_per90",
+          "label": "Goals conceded / 90",
+          "source": "goals_conceded",
+          "weight": 0.1,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        },
+        {
+          "key": "penalty_save_rate",
+          "label": "Penalty save rate",
+          "source": "penalty_saves",
+          "weight": 0.07,
+          "aggregation": "RATE",
+          "direction": "positive",
+          "rate_prior": 4,
+          "include_zero_denominator_as_prior": true
+        },
+        {
+          "key": "long_pass_accuracy",
+          "label": "Long-pass accuracy",
+          "source": "long_passes",
+          "weight": 0.06,
+          "aggregation": "RATE",
+          "direction": "positive"
+        },
+        {
+          "key": "accurate_long_passes_per90",
+          "label": "Accurate long passes / 90",
+          "source": "accurate_long_passes",
+          "weight": 0.03,
+          "aggregation": "COUNT_PER90",
+          "direction": "positive",
+          "context_adjust": true
+        },
+        {
+          "key": "errors_leading_to_goal_per90",
+          "label": "Errors leading to goal / 90",
+          "source": "errors_leading_to_goal",
+          "weight": 0.04,
+          "aggregation": "NEGATIVE_COUNT_PER90",
+          "direction": "negative",
+          "context_adjust": false
+        }
+      ]
+    }
+  },
+  "achievements": {
+    "enabled": true,
+    "weight": 0.05,
+    "points_cap": 10,
+    "policy_versions": {
+      "api_football:39": "domestic-title-2.0",
+      "api_football:140": "domestic-title-2.0",
+      "api_football:135": "domestic-title-2.0",
+      "api_football:78": "domestic-title-2.0",
+      "api_football:61": "domestic-title-2.0",
+      "api_football:2": "ucl-title-2.0",
+      "api_football:1": "national-major-title-2.0",
+      "api_football:4": "national-major-title-2.0",
+      "api_football:9": "national-major-title-2.0",
+      "api_football:6": "national-major-title-2.0",
+      "api_football:7": "national-major-title-2.0",
+      "api_football:22": "national-major-title-2.0",
+      "api_football:5": "national-major-title-2.0",
+      "bzzoiro:1": "bzzoiro-domestic-1.0",
+      "bzzoiro:3": "bzzoiro-domestic-1.0",
+      "bzzoiro:4": "bzzoiro-domestic-1.0",
+      "bzzoiro:5": "bzzoiro-domestic-1.0",
+      "bzzoiro:6": "bzzoiro-domestic-1.0",
+      "bzzoiro:7": "bzzoiro-ucl-1.0",
+      "bzzoiro:27": "bzzoiro-national-major-1.0",
+      "bzzoiro:30": "bzzoiro-national-major-1.0",
+      "bzzoiro:64": "bzzoiro-national-major-1.0",
+      "bzzoiro:66": "bzzoiro-national-major-1.0",
+      "bzzoiro:67": "bzzoiro-national-major-1.0",
+      "bzzoiro:68": "bzzoiro-national-major-1.0",
+      "bzzoiro:69": "bzzoiro-national-major-1.0"
+    }
+  },
+  "position_source": "provider_profile_with_reviewed_fallback",
+  "position_overrides": {
+    "api_football:19617": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides.md",
+      "source_sha256": "cb32d111a6d26711b46f8984e74490ccb1b868c96c33b881d8a539fcef3b3aba"
+    },
+    "api_football:386828": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:247": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:9971": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:1864": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:219": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:897": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:510": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:32862": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:156477": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:203224": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:152982": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:631": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:181812": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:15911": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    },
+    "api_football:744": {
+      "position": "FWD",
+      "reviewer": "project owner",
+      "source_path": "docs/position_overrides_v2.md",
+      "source_sha256": "a3c9cb85a3fbfb4820b522b22b5d8df3751ca06d6ce7f09ee21ff005781bc4b5"
+    }
+  }
+}

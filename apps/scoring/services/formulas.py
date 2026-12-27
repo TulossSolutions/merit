@@ -79,5 +79,7 @@ def validate_formula(config):
             if weight<0 or metric["aggregation"] not in VALID_AGGREGATIONS or metric["direction"] not in VALID_DIRECTIONS: raise ValueError(f"Invalid metric in {position}")
             if metric.get("context_adjust") and metric["aggregation"] in {"SIGNED_PER90","NEGATIVE_COUNT_PER90"}:
                 raise ValueError(f"context_adjust is forbidden on {metric['aggregation']} metric {metric.get('key')} in {position}")
+            if "tracked_minutes_denominator" in metric and not isinstance(metric["tracked_minutes_denominator"],bool):
+                raise ValueError(f"tracked_minutes_denominator must be a boolean for {metric.get('key')} in {position}")
         if abs(total-1)>Decimal("1e-9"): raise ValueError(f"Weights for {position} sum to {total}")
     return hashlib.sha256(canonical_bytes(config)).hexdigest()
