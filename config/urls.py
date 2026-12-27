@@ -3,16 +3,23 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.urls import reverse_lazy
 from django.contrib.sitemaps.views import sitemap
-from apps.core.sitemaps import PlayerSitemap,SeasonSitemap,StaticSitemap
+from apps.core.sitemaps import AwardSitemap,PlayerSitemap,SeasonSitemap,StaticSitemap
 from apps.core import views as core
 from apps.core import roadmap_views as roadmap
+from apps.rankings import awards_views
 from apps.rankings import views as rankings
 
 urlpatterns=[
     path("",core.home,name="home"),
     path("healthz/",core.health,name="health"),
     path("robots.txt",core.robots,name="robots"),
-    path("sitemap.xml",sitemap,{"sitemaps":{"static":StaticSitemap,"players":PlayerSitemap,"seasons":SeasonSitemap}},name="sitemap"),
+    path("sitemap.xml",sitemap,{"sitemaps":{"static":StaticSitemap,"awards":AwardSitemap,"players":PlayerSitemap,"seasons":SeasonSitemap}},name="sitemap"),
+    path("awards/",awards_views.awards_index,name="awards_index"),
+    path("awards/og-image/",awards_views.awards_og_image,name="awards_og_image"),
+    path("awards/<int:year>/",awards_views.awards_edition,name="awards_edition"),
+    path("awards/<int:year>/og-image/",awards_views.awards_edition_og_image,name="awards_edition_og_image"),
+    path("awards/<slug:position_slug>/og-image/",awards_views.awards_position_og_image,name="awards_position_og_image"),
+    path("awards/<slug:slug>/",awards_views.awards_position_or_redirect,name="awards_position"),
     path("rankings/",rankings.ranking_index,name="ranking_index"),
     path("rankings/<slug:position_slug>/",rankings.ranking,name="ranking"),
     path("players/search/",rankings.player_search,name="player_search"),

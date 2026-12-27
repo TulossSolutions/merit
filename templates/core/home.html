@@ -82,6 +82,20 @@
   </div>
 </section>
 
+{% if latest_award %}
+<section class="award-callout" aria-labelledby="award-callout-title">
+  <div>
+    <p class="eyebrow">Hall of Merit</p>
+    <h2 id="award-callout-title">The {{ latest_award.year }} Merit laureates are finalized.</h2>
+    <p>{{ latest_award.winners|length }} role award{{ latest_award.winners|length|pluralize }} from the completed {{ latest_award.season.name }} season — no votes, just performance.</p>
+  </div>
+  <div class="award-callout-actions">
+    <a class="button" href="{% url 'awards_edition' latest_award.year %}">View {{ latest_award.year }} Ceremony</a>
+    <a class="text-xs font-black text-ink no-underline hover:text-accent whitespace-nowrap" href="{% url 'awards_index' %}">All winners →</a>
+  </div>
+</section>
+{% endif %}
+
 <section class="method-strip">
   <div>
     <p class="eyebrow">Why this rank?</p>

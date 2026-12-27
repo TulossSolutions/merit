@@ -1,0 +1,8 @@
+<span class="award-medallion{% if size %} award-medallion-{{ size }}{% endif %}">
+  {% if player.image_url %}
+    <img src="{{ player.image_url }}" alt="{{ player.name }}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <span class="award-monogram" hidden aria-hidden="true">{{ monogram }}</span>
+  {% else %}
+    <span class="award-monogram" aria-hidden="true">{{ monogram }}</span>
+  {% endif %}
+</span>

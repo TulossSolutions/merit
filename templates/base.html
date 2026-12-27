@@ -8,9 +8,10 @@
   {% include 'components/seo_metadata.html' with meta_title=page_title|default:'Merit' meta_description=page_description|default:default_meta_description %}
 
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/merit_logo_favicon.png' %}">
-  <link rel="stylesheet" href="{% static 'dist/app.css' %}?v=merit-20261016-roadmap">
+  <link rel="stylesheet" href="{% static 'dist/app.css' %}?v=merit-20261227-awards">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script defer src="https://analytics.tuloss.com/script.js" data-website-id="d97186f8-a328-4f43-8e48-25aae11006df"></script>
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -28,5 +29,6 @@
     </div>
     <p>Explicit inputs. Consistent rules. Reproducible results.</p>
   </footer>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

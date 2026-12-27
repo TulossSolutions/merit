@@ -9,6 +9,7 @@ from django.views.decorators.cache import cache_page
 from django.views.decorators.vary import vary_on_headers
 from apps.football.models import Player, Position, Season
 from apps.rankings.models import RankingEntry
+from apps.rankings.services.awards import player_merit_awards
 from apps.rankings.services.queries import entries,latest_snapshot,present_movement,present_category_notices
 from apps.scoring.models import PlayerSeasonScore
 from apps.scoring.services.minutes import displayed_minutes
@@ -51,9 +52,11 @@ def ranking(request,position_slug):
         for key in headline_keys:
             metric=next((entry.metric_breakdown.get(key) for entry in page if entry.metric_breakdown.get(key)),None); headline_labels.append(metric.get("label",key) if metric else key.replace("_"," ").title())
         for entry in page: entry.headline_metrics=[entry.metric_breakdown.get(key) for key in headline_keys]
-    context={"snapshot":snapshot,"position":position,"position_slug":position_slug,"page":page,"headline_labels":headline_labels,"seasons":Season.objects.filter(is_published=True).order_by("-starts_on"),"page_title":f"{dict(Position.choices)[position]} rankings"}
+    role_label=dict(Position.choices)[position]
     season_label=f"{snapshot.season.name} " if snapshot else ""
-    context["page_description"]=(f"Explore Merit's {season_label}{dict(Position.choices)[position].lower()} football rankings. "
+    page_title=f"{season_label}{role_label} rankings"
+    context={"snapshot":snapshot,"position":position,"position_slug":position_slug,"page":page,"headline_labels":headline_labels,"seasons":Season.objects.filter(is_published=True).order_by("-starts_on"),"page_title":page_title}
+    context["page_description"]=(f"Explore Merit's {season_label}{role_label.lower()} football rankings. "
         "Compare player scores, key statistics and weekly movement, with every score explained.")
     template="rankings/partials/ranking_content.html" if request.headers.get("HX-Request")=="true" else "rankings/ranking_page.html"
     return render(request,template,context)
@@ -116,6 +119,7 @@ def player_detail(request,slug):
         f"Explore {player.name}'s football profile on Merit, including available season rankings, "
         "performance statistics and published ranking history.")
     return render(request,"players/detail.html",{"player":player,"entry":entry,"score":score,"achievements":achievements,
+        "merit_awards":player_merit_awards(player),
         "season_history":season_history,"seasons":[item.snapshot.season for item in season_history],"selected_season":selected_season,
         "minutes_breakdown":minutes_breakdown,
         "chart_points":chart_points,"chart_dates":chart_dates,"chart_ranks":chart_ranks,"required_minutes":required_minutes,"page_title":player.name,"page_description":description})

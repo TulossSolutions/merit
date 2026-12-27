@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_head %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ page_title }}">
+<meta name="twitter:description" content="{{ page_description }}">
+<meta name="twitter:image" content="{{ social_image.url }}">
+<script type="application/ld+json">{{ structured_data_json|safe }}</script>
+{% endblock %}
+{% block content %}
+
+<section class="award-stage award-stage-compact">
+  <div class="award-breadcrumb-row">
+    <a class="award-breadcrumb" href="{% url 'awards_index' %}">← Hall of Merit</a>
+    {% include 'awards/partials/share_button.html' with share_title=page_title share_url=canonical_url share_label='Share honour roll' %}
+  </div>
+
+  <div class="award-stage-head">
+    <p class="eyebrow">Merit Honour Roll{% if roll.year_span %} · {{ roll.year_span }}{% endif %}</p>
+    <h1 class="award-hero-title">Best {{ roll.role_plural }} by Year</h1>
+    <p class="award-hero-deck">Every finalized Merit {{ roll.role_singular }} winner, ranked strictly against peers in the same positional cohort.</p>
+  </div>
+
+  <nav class="award-year-strip" aria-label="Award positions">
+    {% for slug, label in position_nav %}
+      <a href="{% url 'awards_position' slug %}"{% if slug == roll.position_slug %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</section>
+
+{% if roll.reigning %}
+  <section class="award-section" aria-labelledby="reigning-role-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Reigning laureate</p>
+        <h2 id="reigning-role-title">{{ roll.reigning.year }} Best {{ roll.role_singular }}</h2>
+      </div>
+      <a class="text-xs font-bold no-underline hover:underline" href="{% url 'awards_edition' roll.reigning.year %}">Explore the {{ roll.reigning.year }} ceremony →</a>
+    </div>
+
+    <article class="award-winner-spotlight">
+      {% include 'awards/partials/merit_crest.html' with crest_class='award-card-crest' %}
+      <div class="award-winner-identity">
+        {% include 'awards/partials/medallion.html' with player=roll.reigning.laureate.entry.player monogram=roll.reigning.laureate.monogram size='lg' %}
+        <div class="min-w-0">
+          <span class="award-count-badge">{{ roll.reigning.year }} · {{ roll.reigning.season.name }}</span>
+          <h3 class="award-winner-name">
+            <a href="{% url 'player_detail' roll.reigning.laureate.entry.player.slug %}?season={{ roll.reigning.season.slug }}">{{ roll.reigning.laureate.entry.player.name }}</a>
+          </h3>
+          <p class="award-club">{{ roll.reigning.laureate.entry.team.name|default:'Club unavailable' }} · Formula v{{ roll.reigning.formula_version }}</p>
+        </div>
+        <div class="award-winner-scorebox">
+          <strong>{{ roll.reigning.laureate.entry.score|floatformat:2 }}</strong>
+          {% if roll.reigning.laureate.margin != None %}
+            <span class="award-margin">+{{ roll.reigning.laureate.margin|floatformat:2 }} over #2</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if roll.reigning.laureate.proof_metrics %}
+        <dl class="award-metric-grid">
+          {% for metric in roll.reigning.laureate.proof_metrics %}
+            <div>
+              <dt>{{ metric.label }}</dt>
+              <dd>{{ metric.formatted }}</dd>
+            </div>
+          {% endfor %}
+          {% if roll.reigning.laureate.opponent_elo %}
+            <div>
+              <dt>Avg Opp Elo</dt>
+              <dd>{{ roll.reigning.laureate.opponent_elo|floatformat:0 }}</dd>
+            </div>
+          {% endif %}
+        </dl>
+      {% endif %}
+
+      {% if roll.reigning.laureate.trophies %}
+        <div class="award-trophy-row award-trophy-row-left">
+          {% for trophy in roll.reigning.laureate.trophies %}
+            <span class="award-trophy-pill">{{ trophy.competition }} · {{ trophy.team }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </article>
+  </section>
+{% endif %}
+
+{% if roll.dynasties %}
+  <section class="award-section" aria-labelledby="role-dynasties-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Repeat winners</p>
+        <h2 id="role-dynasties-title">Most Decorated {{ roll.role_plural }}</h2>
+      </div>
+    </div>
+    <div class="award-dynasty-grid">
+      {% for dynasty in roll.dynasties %}
+        <article class="award-dynasty-card">
+          <div class="award-dynasty-top">
+            {% include 'awards/partials/medallion.html' with player=dynasty.player monogram=dynasty.monogram size='md' %}
+            <div class="min-w-0">
+              <h3 class="award-dynasty-name">
+                <a href="{% url 'player_detail' dynasty.player.slug %}?season={{ dynasty.latest_season.slug }}">{{ dynasty.player.name }}</a>
+              </h3>
+              <p class="award-dynasty-club">{{ dynasty.latest_team.name|default:'Club unavailable' }}</p>
+            </div>
+          </div>
+          <div class="award-dynasty-meta">
+            <span class="award-count-badge">{{ dynasty.count }}× Merit</span>
+            <span class="award-dynasty-years">{{ dynasty.years_display }}</span>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endif %}
+
+<section class="award-section" aria-labelledby="honour-roll-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Complete record</p>
+      <h2 id="honour-roll-title">{{ roll.role_singular }} Honour Roll</h2>
+    </div>
+    <a class="text-xs font-bold no-underline hover:underline" href="{% url 'ranking' roll.position_slug %}">View live {{ roll.role_plural|lower }} ranking →</a>
+  </div>
+  {% if roll.rows %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col">Winner</th>
+            <th scope="col">Club</th>
+            <th scope="col">Score</th>
+            <th scope="col">Margin</th>
+            <th scope="col">Runner-up</th>
+            <th scope="col">Key stat</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in roll.rows %}
+            <tr>
+              <td class="whitespace-nowrap">
+                <a class="font-black no-underline hover:underline" href="{% url 'awards_edition' row.year %}">{{ row.year }}</a>
+                <span class="block text-[11px] text-muted">{{ row.season.name }}{% if row.incomplete %} · {{ row.coverage_percent|floatformat:0 }}% cov{% endif %}</span>
+              </td>
+              <td>
+                <a class="inline-flex items-center gap-2.5 font-bold no-underline hover:underline" href="{% url 'player_detail' row.laureate.entry.player.slug %}?season={{ row.season.slug }}">
+                  {% include 'awards/partials/medallion.html' with player=row.laureate.entry.player monogram=row.laureate.monogram size='sm' %}
+                  <span>{{ row.laureate.entry.player.name }}</span>
+                </a>
+              </td>
+              <td class="text-muted">{{ row.laureate.entry.team.name|default:'—' }}</td>
+              <td class="font-black tabular-nums">{{ row.laureate.entry.score|floatformat:2 }}</td>
+              <td class="tabular-nums text-xs">
+                {% if row.laureate.margin != None %}
+                  <span class="award-margin-inline">+{{ row.laureate.margin|floatformat:2 }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="text-muted">
+                {% if row.laureate.runner_up %}
+                  <a class="no-underline hover:underline text-ink/80" href="{% url 'player_detail' row.laureate.runner_up.player.slug %}?season={{ row.season.slug }}">{{ row.laureate.runner_up.player.name }}</a>
+                  <span class="text-xs tabular-nums">({{ row.laureate.runner_up.score|floatformat:2 }})</span>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td class="text-xs tabular-nums">
+                {% if row.laureate.proof_metrics %}
+                  <strong>{{ row.laureate.proof_metrics.0.formatted }}</strong>
+                  <span class="text-muted">{{ row.laureate.proof_metrics.0.label }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">No completed {{ roll.role_singular|lower }} award editions have been finalized yet.</div>
+  {% endif %}
+</section>
+
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'js/awards.js' %}" defer></script>
+{% endblock %}

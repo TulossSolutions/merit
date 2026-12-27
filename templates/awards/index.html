@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block extra_head %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ page_title }}">
+<meta name="twitter:description" content="{{ page_description }}">
+<meta name="twitter:image" content="{{ social_image.url }}">
+<script type="application/ld+json">{{ structured_data_json|safe }}</script>
+{% endblock %}
+{% block content %}
+
+{% if edition %}
+  {% include 'awards/partials/stage.html' %}
+{% else %}
+  <section class="award-stage award-stage-empty">
+    <p class="eyebrow">Hall of Merit</p>
+    <h1 class="award-hero-title">Four roles.<br>One standard.</h1>
+    <p class="award-hero-deck">No completed award editions have been finalized yet. In-progress seasons appear in Rankings until the campaign concludes.</p>
+    <div class="mt-6">
+      <a class="button" href="{% url 'ranking_index' %}">View live rankings</a>
+    </div>
+  </section>
+{% endif %}
+
+{% if dynasties %}
+<section class="award-section" aria-labelledby="dynasties-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Multiple-time winners</p>
+      <h2 id="dynasties-title">Hall of Merit Dynasties</h2>
+    </div>
+    <p>Players who finished #1 in their role across two or more completed editions.</p>
+  </div>
+  <div class="award-dynasty-grid">
+    {% for dynasty in dynasties %}
+      <article class="award-dynasty-card">
+        <div class="award-dynasty-top">
+          {% include 'awards/partials/medallion.html' with player=dynasty.player monogram=dynasty.monogram size='md' %}
+          <div class="min-w-0">
+            <h3 class="award-dynasty-name">
+              <a href="{% url 'player_detail' dynasty.player.slug %}?season={{ dynasty.latest_season.slug }}">{{ dynasty.player.name }}</a>
+            </h3>
+            <p class="award-dynasty-club">{{ dynasty.latest_team.name|default:'Club unavailable' }}</p>
+          </div>
+        </div>
+        <div class="award-dynasty-meta">
+          <span class="award-count-badge">{{ dynasty.count }}× Merit</span>
+          <span class="award-dynasty-years">{{ dynasty.years_display }}</span>
+        </div>
+        <p class="award-dynasty-foot">{{ dynasty.roles_display }} · Peak <strong>{{ dynasty.best_score|floatformat:2 }}</strong></p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="award-section" aria-labelledby="roles-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Honour rolls by position</p>
+      <h2 id="roles-title">Explore every role by year</h2>
+    </div>
+  </div>
+  <div class="award-role-nav">
+    {% for slug, label in position_nav %}
+      <a class="award-role-tile" href="{% url 'awards_position' slug %}">
+        <span>{{ label }}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if editions %}
+<section class="award-section" aria-labelledby="archive-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Historical record</p>
+      <h2 id="archive-title">Year-by-Year Archive</h2>
+    </div>
+    {% if year_span %}<p>{{ editions|length }} completed edition{{ editions|length|pluralize }} ({{ year_span }}).</p>{% endif %}
+  </div>
+  <div class="award-archive">
+    {% for item in editions %}
+      <article class="award-archive-row">
+        <div class="award-archive-year">
+          <a href="{% url 'awards_edition' item.year %}">{{ item.year }}</a>
+          <span>{{ item.season.name }}</span>
+          {% if item.incomplete %}<span class="award-coverage-dot" title="Partial coverage: {{ item.coverage_percent|floatformat:1 }}%">{{ item.coverage_percent|floatformat:0 }}% cov</span>{% endif %}
+        </div>
+        <div class="award-archive-winners">
+          {% for laureate in item.winners %}
+            <a class="award-archive-chip" href="{% url 'player_detail' laureate.entry.player.slug %}?season={{ item.season.slug }}">
+              {% include 'awards/partials/medallion.html' with player=laureate.entry.player monogram=laureate.monogram size='sm' %}
+              <span class="min-w-0">
+                <strong>{{ laureate.entry.player.name }}</strong>
+                <small>{{ laureate.position }} · {{ laureate.entry.score|floatformat:2 }}</small>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+        <a class="award-archive-link" href="{% url 'awards_edition' item.year %}" aria-label="Open {{ item.year }} Merit ceremony">
+          Ceremony <span aria-hidden="true">→</span>
+        </a>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

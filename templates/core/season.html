@@ -14,6 +14,9 @@
   <a href="{% url 'ranking' 'goalkeepers' %}?season={{ season.slug }}">Goalkeepers</a>
 </nav>
 <p class="text-sm text-muted">Choose a position to inspect the final or latest published ranking for this season.</p>
+{% if award_year %}
+<p class="mt-4"><a class="text-sm font-black text-ink no-underline hover:text-accent" href="{% url 'awards_edition' award_year %}">View the {{ award_year }} Merit Ceremony →</a></p>
+{% endif %}
 {% else %}
   {% include 'components/empty_state.html' %}
 {% endif %}

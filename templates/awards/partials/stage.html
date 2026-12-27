@@ -1,0 +1,73 @@
+<section id="award-stage" class="award-stage" aria-labelledby="award-stage-title">
+  <span class="award-watermark" aria-hidden="true">{{ edition.year }}</span>
+
+  <div class="award-stage-head">
+    <p class="eyebrow">The {{ edition.year }} Merit · {{ edition.season.name }} Season</p>
+    <h1 id="award-stage-title" class="award-hero-title">Four roles.<br>Proven on the pitch.</h1>
+    <p class="award-hero-deck">Finalized performance laureates. No votes, no panels. · Formula v{{ edition.formula_version }}</p>
+
+    {% if editions|length > 1 %}
+      <nav class="award-year-strip" aria-label="Switch award year">
+        {% for item in editions %}
+          <a href="{% url 'awards_edition' item.year %}"
+             hx-get="{% url 'awards_index' %}?year={{ item.year }}"
+             hx-target="#award-stage"
+             hx-swap="outerHTML"
+             {% if item.year == edition.year %}aria-current="true"{% endif %}>{{ item.year }}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
+  </div>
+
+  <div class="award-grid">
+    {% for laureate in edition.winners %}
+      <article class="award-card">
+        {% include 'awards/partials/merit_crest.html' with crest_class='award-card-crest' %}
+
+        {% include 'awards/partials/medallion.html' with player=laureate.entry.player monogram=laureate.monogram size='lg' %}
+
+        <a class="award-role" href="{% url 'awards_position' laureate.position_slug %}">{{ laureate.role_singular }}</a>
+
+        <h2 class="award-name">
+          <a href="{% url 'player_detail' laureate.entry.player.slug %}?season={{ edition.season.slug }}">{{ laureate.entry.player.name }}</a>
+        </h2>
+
+        <p class="award-club">{{ laureate.entry.team.name|default:'Club unavailable' }}</p>
+
+        <p class="award-score">{{ laureate.entry.score|floatformat:2 }}</p>
+
+        {% if laureate.margin != None %}
+          <p class="award-margin">+{{ laureate.margin|floatformat:2 }} over #2</p>
+        {% endif %}
+
+        {% if laureate.proof_metrics %}
+          <ul class="award-proof-list">
+            {% for metric in laureate.proof_metrics|slice:":2" %}
+              <li><span>{{ metric.label }}</span><strong>{{ metric.formatted }}</strong></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if laureate.trophies %}
+          <div class="award-trophy-row">
+            {% for trophy in laureate.trophies|slice:":2" %}
+              <span class="award-trophy-pill">{{ trophy.competition }}</span>
+            {% endfor %}
+            {% if laureate.trophies|length > 2 %}
+              <span class="award-trophy-pill">+{{ laureate.trophies|length|add:"-2" }}</span>
+            {% endif %}
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+
+  <div class="award-stage-foot">
+    <a class="award-stage-cta" href="{% url 'awards_edition' edition.year %}">
+      Explore the {{ edition.year }} Ceremony &amp; Finalists <span aria-hidden="true">→</span>
+    </a>
+    {% if edition.incomplete %}
+      <span class="award-coverage-badge">Partial coverage · {{ edition.coverage_percent|floatformat:1 }}%</span>
+    {% endif %}
+  </div>
+</section>

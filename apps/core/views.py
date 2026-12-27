@@ -3,6 +3,7 @@ from django.http import JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import cache_page
 from apps.football.models import Position, Season
+from apps.rankings.services.awards import award_year_for_season, latest_completed_edition
 from apps.rankings.services.queries import entries, latest_snapshot, present_movement, present_category_notices
 from apps.scoring.models import ScoringFormula
 
@@ -16,7 +17,7 @@ def home(request):
     present_category_notices([row for group in groups.values() for row in group],snapshot)
     description=(f"Discover Merit's {snapshot.season.name} football leaders by position. "
         "Compare weekly rankings, player scores and season performance. No votes. Just performance.") if snapshot else None
-    return render(request,"core/home.html",{"snapshot":snapshot,"groups":groups,"seasons":seasons,"page_title":"Merit — No votes. Just performance.","page_description":description})
+    return render(request,"core/home.html",{"snapshot":snapshot,"groups":groups,"seasons":seasons,"latest_award":latest_completed_edition(),"page_title":"Merit — No votes. Just performance.","page_description":description})
 def health(request):
     with connection.cursor() as cursor: cursor.execute("SELECT 1"); cursor.fetchone()
     return JsonResponse({"status":"ok"})
@@ -27,5 +28,6 @@ def changelog(request): return render(request,"core/changelog.html",{"formulas":
 def season_archive(request,slug):
     from django.shortcuts import get_object_or_404
     season=get_object_or_404(Season,slug=slug); snapshot=latest_snapshot(season)
-    return render(request,"core/season.html",{"season":season,"snapshot":snapshot,"page_title":f"{season.name} archive","page_description":f"Explore Merit's {season.name} football season archive. Find published positional rankings and follow the transparent scoring methodology."})
+    award_year=award_year_for_season(season) if (snapshot and season.is_published and not season.is_current) else None
+    return render(request,"core/season.html",{"season":season,"snapshot":snapshot,"award_year":award_year,"page_title":f"{season.name} archive","page_description":f"Explore Merit's {season.name} football season archive. Find published positional rankings and follow the transparent scoring methodology."})
 def robots(request): return HttpResponse("User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n",content_type="text/plain")

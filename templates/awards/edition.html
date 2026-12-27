@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block extra_head %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ page_title }}">
+<meta name="twitter:description" content="{{ page_description }}">
+<meta name="twitter:image" content="{{ social_image.url }}">
+<script type="application/ld+json">{{ structured_data_json|safe }}</script>
+{% endblock %}
+{% block content %}
+
+<section class="award-stage award-stage-compact">
+  <span class="award-watermark" aria-hidden="true">{{ edition.year }}</span>
+
+  <div class="award-breadcrumb-row">
+    <a class="award-breadcrumb" href="{% url 'awards_index' %}">← Hall of Merit</a>
+    {% include 'awards/partials/share_button.html' with share_title=page_title share_url=canonical_url share_label='Share ceremony' %}
+  </div>
+
+  <div class="award-stage-head">
+    <p class="eyebrow">The {{ edition.year }} Merit · {{ edition.season.name }} Season</p>
+    <h1 class="award-hero-title">{{ edition.year }} Merit Laureates</h1>
+    <p class="award-hero-deck">Finalized {{ edition.snapshot.cutoff_at|date:'j M Y' }} · Formula v{{ edition.formula_version }} · No votes, just performance.</p>
+  </div>
+
+  <nav class="award-edition-nav" aria-label="Adjacent award editions">
+    {% if prev_edition %}
+      <a href="{% url 'awards_edition' prev_edition.year %}">← {{ prev_edition.year }} Merit</a>
+    {% else %}
+      <span class="award-nav-placeholder"></span>
+    {% endif %}
+    {% if next_edition %}
+      <a href="{% url 'awards_edition' next_edition.year %}">{{ next_edition.year }} Merit →</a>
+    {% else %}
+      <span class="award-nav-placeholder"></span>
+    {% endif %}
+  </nav>
+</section>
+
+<div class="award-ceremony-stack">
+  {% for laureate in edition.winners %}
+    <section class="award-ceremony-role" aria-labelledby="role-{{ laureate.position_slug }}">
+      <div class="award-ceremony-role-head">
+        <div>
+          <p class="eyebrow">{{ edition.year }} {{ laureate.role_singular }}</p>
+          <h2 id="role-{{ laureate.position_slug }}">Best {{ laureate.role_singular }} of {{ edition.year }}</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs font-bold">
+          <a class="no-underline hover:underline" href="{% url 'awards_position' laureate.position_slug %}">{{ laureate.role_plural }} honour roll →</a>
+          <a class="no-underline hover:underline" href="{% url 'ranking' laureate.position_slug %}?season={{ edition.season.slug }}">Full {{ edition.season.name }} ranking →</a>
+        </div>
+      </div>
+
+      <div class="award-ceremony-grid">
+        <article class="award-winner-spotlight">
+          {% include 'awards/partials/merit_crest.html' with crest_class='award-card-crest' %}
+          <div class="award-winner-identity">
+            {% include 'awards/partials/medallion.html' with player=laureate.entry.player monogram=laureate.monogram size='lg' %}
+            <div class="min-w-0">
+              <span class="award-count-badge">#1 Winner · {{ laureate.role_singular }}</span>
+              <h3 class="award-winner-name">
+                <a href="{% url 'player_detail' laureate.entry.player.slug %}?season={{ edition.season.slug }}">{{ laureate.entry.player.name }}</a>
+              </h3>
+              <p class="award-club">{{ laureate.entry.team.name|default:'Club unavailable' }} · {{ laureate.entry.minutes }} min</p>
+            </div>
+            <div class="award-winner-scorebox">
+              <strong>{{ laureate.entry.score|floatformat:2 }}</strong>
+              {% if laureate.margin != None %}
+                <span class="award-margin">+{{ laureate.margin|floatformat:2 }} over #2</span>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if laureate.proof_metrics %}
+            <dl class="award-metric-grid">
+              {% for metric in laureate.proof_metrics %}
+                <div>
+                  <dt>{{ metric.label }}</dt>
+                  <dd>{{ metric.formatted }}</dd>
+                </div>
+              {% endfor %}
+              {% if laureate.opponent_elo %}
+                <div>
+                  <dt>Avg Opp Elo</dt>
+                  <dd>{{ laureate.opponent_elo|floatformat:0 }}</dd>
+                </div>
+              {% endif %}
+            </dl>
+          {% elif laureate.opponent_elo %}
+            <dl class="award-metric-grid">
+              <div>
+                <dt>Avg Opp Elo</dt>
+                <dd>{{ laureate.opponent_elo|floatformat:0 }}</dd>
+              </div>
+            </dl>
+          {% endif %}
+
+          {% if laureate.trophies %}
+            <div class="award-trophy-row award-trophy-row-left">
+              {% for trophy in laureate.trophies %}
+                <span class="award-trophy-pill">{{ trophy.competition }} · {{ trophy.team }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <a class="ranking-link" href="{% url 'player_detail' laureate.entry.player.slug %}?season={{ edition.season.slug }}">
+            View full score breakdown <span aria-hidden="true">→</span>
+          </a>
+        </article>
+
+        <aside class="award-podium-panel" aria-label="{{ laureate.role_singular }} finalists">
+          <p class="card-kicker">Finalists podium</p>
+          <ol class="award-podium-list">
+            {% for row in laureate.podium %}
+              <li class="{% if row.entry.rank == 1 %}is-first{% endif %}">
+                <span class="rank-pill {% if row.entry.rank == 1 %}is-first{% endif %}">{{ row.entry.rank }}</span>
+                {% include 'awards/partials/medallion.html' with player=row.entry.player monogram=row.monogram size='sm' %}
+                <div class="min-w-0">
+                  <a href="{% url 'player_detail' row.entry.player.slug %}?season={{ edition.season.slug }}">{{ row.entry.player.name }}</a>
+                  <small>{{ row.entry.team.name|default:'Club unavailable' }}</small>
+                </div>
+                <div class="award-podium-score">
+                  <strong>{{ row.entry.score|floatformat:2 }}</strong>
+                  {% if row.gap != None %}
+                    <small>−{{ row.gap|floatformat:2 }}</small>
+                  {% else %}
+                    <small>Winner</small>
+                  {% endif %}
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        </aside>
+      </div>
+    </section>
+  {% endfor %}
+</div>
+
+{% include 'components/coverage_notice.html' with snapshot=edition.snapshot %}
+
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'js/awards.js' %}" defer></script>
+{% endblock %}

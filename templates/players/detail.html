@@ -8,6 +8,14 @@
       <h1>{{ player.name }}</h1>
       <p class="mt-2 text-sm text-muted">{{ entry.team.name|default:'Team unavailable' }}{% if player.nationality_code %} · {{ player.nationality_code }}{% endif %}</p>
       <p class="mt-2 text-xs text-muted">{% if entry %}{% include 'components/movement.html' %}{% if entry.category_change_notice and entry.movement_state == 'new_category' %}{% include 'components/category_notice.html' %}{% endif %} · {% endif %}{{ score.minutes|default:0 }} minutes · {{ score.appearances|default_if_none:'—'|default:'—' }} appearances</p>
+      {% if merit_awards %}
+      <div class="merit-honour-bar" aria-label="Merit awards won">
+        <a class="merit-honour-pill" href="{% url 'awards_index' %}">{% if merit_awards|length > 1 %}{{ merit_awards|length }}× Merit Winner{% else %}Merit Winner{% endif %}</a>
+        {% for award in merit_awards %}
+          <a class="merit-honour-year" href="{% url 'awards_edition' award.year %}">{{ award.year }} · {{ award.role_singular }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
       {% if seasons %}
       <form method="get" action="{% url 'player_detail' player.slug %}" class="mt-4">
         <label for="player-season">Season</label>

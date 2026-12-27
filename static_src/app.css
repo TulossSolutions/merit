@@ -7,7 +7,16 @@
   --color-line: #e5e7eb;
   --color-soft: #f8f9fa;
   --color-accent: #c6a252;
+  --color-ivory: #faf8f3;
+  --color-gold-soft: #f5efe0;
+  --color-gold-line: #e4d4ad;
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
 @layer base {
@@ -139,6 +148,182 @@
 
   .button { @apply inline-flex items-center justify-center bg-ink text-white px-4 py-2.5 text-sm font-bold no-underline hover:bg-black; }
   .htmx-request { @apply opacity-60; }
+
+  .header nav a[aria-current="page"] { @apply text-ink border-b-2 border-accent pb-0.5; }
+
+  /* Hall of Merit — Museum-Light Prestige */
+  .award-stage { @apply relative overflow-hidden bg-ivory border border-gold-line px-5 py-8 md:px-10 md:py-12 mb-12; }
+  .award-stage-compact { @apply py-7 md:py-10 mb-10; }
+  .award-stage-empty { @apply text-center py-16 md:py-20; }
+  .award-watermark { @apply pointer-events-none select-none absolute left-1/2 top-4 -translate-x-1/2 font-black leading-none tracking-[-.05em]; font-size: clamp(6rem, 22vw, 15rem); color: rgba(198, 162, 82, 0.13); z-index: 0; }
+  .award-stage-head { @apply relative z-10 text-center max-w-2xl mx-auto; }
+  .award-hero-title { @apply text-[clamp(2.25rem,5vw,3.75rem)] font-black tracking-[-.045em] leading-[.96] text-ink; }
+  .award-hero-deck { @apply mt-4 text-sm md:text-base text-muted leading-6; }
+
+  .award-year-strip { @apply relative z-10 flex flex-wrap justify-center gap-1.5 mt-6; }
+  .award-year-strip a { @apply px-3 py-1.5 text-xs font-bold tabular-nums no-underline text-muted bg-white/80 border border-line hover:text-ink hover:border-gold-line transition-colors; }
+  .award-year-strip a[aria-current="true"], .award-year-strip a[aria-current="page"] { @apply bg-ink text-white border-ink; }
+
+  .award-grid { @apply relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mt-9; }
+  .award-card { @apply relative overflow-hidden flex flex-col items-center text-center bg-white border border-gold-line border-t-[4px] border-t-accent px-5 pt-7 pb-5 transition-colors; box-shadow: 0 10px 28px -18px rgba(17, 19, 24, 0.18); }
+  .award-card-crest { @apply pointer-events-none absolute right-3 top-3 w-7 h-7 text-line/80; }
+
+  .award-medallion { @apply relative shrink-0 inline-grid place-items-center rounded-full bg-gold-soft border-2 border-accent overflow-hidden; }
+  .award-medallion img { @apply w-full h-full object-cover object-top; }
+  .award-medallion-lg { @apply size-[4.75rem]; }
+  .award-medallion-md { @apply size-12; }
+  .award-medallion-sm { @apply size-9 border; }
+  .award-monogram { @apply font-black tracking-tight text-ink select-none; }
+  .award-medallion-lg .award-monogram { @apply text-2xl; }
+  .award-medallion-md .award-monogram { @apply text-base; }
+  .award-medallion-sm .award-monogram { @apply text-xs; }
+
+  .award-role { @apply mt-4 text-[10px] font-black uppercase tracking-[.18em] text-accent no-underline hover:underline; }
+  .award-name { @apply mt-1.5 text-lg font-black tracking-[-.02em] leading-snug; }
+  .award-name a { @apply text-ink no-underline hover:underline; }
+  .award-club { @apply mt-1 text-xs text-muted; }
+  .award-score { @apply mt-4 text-[2.25rem] font-black tabular-nums leading-none tracking-[-.03em] text-ink; }
+  .award-margin { @apply inline-flex items-center mt-2.5 px-2.5 py-1 rounded-full bg-gold-soft border border-gold-line text-[11px] font-bold tabular-nums text-ink; }
+  .award-margin-inline { @apply inline-flex items-center px-2 py-0.5 rounded-full bg-gold-soft border border-gold-line text-[11px] font-bold tabular-nums text-ink; }
+
+  .award-proof-list { @apply w-full mt-5 pt-4 border-t border-line list-none p-0 space-y-1.5 text-xs; }
+  .award-proof-list li { @apply flex items-center justify-between gap-2 text-muted; }
+  .award-proof-list strong { @apply text-ink font-bold tabular-nums; }
+
+  .award-trophy-row { @apply flex flex-wrap justify-center gap-1.5 mt-3; }
+  .award-trophy-row-left { @apply justify-start mt-4; }
+  .award-trophy-pill { @apply px-2 py-0.5 rounded-full bg-ivory border border-gold-line text-[10px] font-bold text-ink; }
+
+  .award-stage-foot { @apply relative z-10 mt-8 pt-5 border-t border-gold-line/70 flex flex-wrap items-center justify-between gap-3; }
+  .award-stage-cta { @apply inline-flex items-center gap-1.5 text-xs md:text-sm font-black text-ink no-underline hover:text-accent transition-colors; }
+  .award-coverage-badge { @apply inline-flex items-center px-2.5 py-1 rounded-full bg-white border border-gold-line text-[10px] font-bold uppercase tracking-[.08em] text-muted; }
+
+  .award-section { @apply mb-12; }
+  .award-dynasty-grid { @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4; }
+  .award-dynasty-card { @apply bg-white border border-line p-5 hover:border-gold-line transition-colors; }
+  .award-dynasty-top { @apply flex items-center gap-3.5; }
+  .award-dynasty-name { @apply text-base font-black tracking-[-.02em] truncate; }
+  .award-dynasty-name a { @apply text-ink no-underline hover:underline; }
+  .award-dynasty-club { @apply text-xs text-muted truncate; }
+  .award-dynasty-meta { @apply flex flex-wrap items-center gap-2 mt-4; }
+  .award-count-badge { @apply inline-flex items-center px-2 py-0.5 rounded-sm bg-gold-soft border border-gold-line text-[10px] font-black uppercase tracking-[.1em] text-ink; }
+  .award-dynasty-years { @apply text-xs text-muted tabular-nums; }
+  .award-dynasty-foot { @apply mt-3 pt-3 border-t border-line text-[11px] text-muted; }
+  .award-dynasty-foot strong { @apply text-ink tabular-nums; }
+
+  .award-role-nav { @apply grid grid-cols-2 md:grid-cols-4 gap-3; }
+  .award-role-tile { @apply flex items-center justify-between px-5 py-4 bg-ivory border border-gold-line text-sm font-black text-ink no-underline hover:bg-gold-soft transition-colors; }
+
+  .award-archive { @apply border-t border-line divide-y divide-line; }
+  .award-archive-row { @apply grid lg:grid-cols-[8.5rem_1fr_auto] items-center gap-4 py-4; }
+  .award-archive-year { @apply flex flex-row lg:flex-col items-baseline gap-2 lg:gap-0.5; }
+  .award-archive-year a { @apply text-lg font-black tabular-nums text-accent no-underline hover:underline; }
+  .award-archive-year span { @apply text-xs text-muted tabular-nums; }
+  .award-coverage-dot { @apply inline-block mt-0.5 text-[10px] font-bold text-muted; }
+  .award-archive-winners { @apply grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5; }
+  .award-archive-chip { @apply flex items-center gap-2.5 px-2.5 py-2 bg-white border border-line no-underline text-ink hover:border-gold-line hover:bg-ivory/60 transition-colors; }
+  .award-archive-chip strong { @apply block text-xs font-bold truncate; }
+  .award-archive-chip small { @apply block text-[10px] text-muted tabular-nums; }
+  .award-archive-link { @apply inline-flex items-center gap-1 text-xs font-black text-ink no-underline hover:text-accent whitespace-nowrap; }
+
+  /* Ceremony edition view */
+  .award-breadcrumb-row { @apply relative z-10 flex flex-wrap items-center justify-between gap-3 mb-6; }
+  .award-breadcrumb { @apply text-xs font-bold text-muted no-underline hover:text-ink; }
+  .award-edition-nav { @apply relative z-10 flex items-center justify-between gap-4 mt-7 pt-4 border-t border-gold-line/70 text-xs font-black; }
+  .award-edition-nav a { @apply text-ink no-underline hover:text-accent; }
+  .award-nav-placeholder { @apply inline-block w-2; }
+
+  .award-ceremony-stack { @apply space-y-12 mb-12; }
+  .award-ceremony-role { @apply border-t border-line pt-8; }
+  .award-ceremony-role-head { @apply flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5; }
+  .award-ceremony-grid { @apply grid lg:grid-cols-[1.4fr_1fr] gap-5 items-stretch; }
+
+  .award-winner-spotlight { @apply relative overflow-hidden bg-white border border-gold-line border-t-[4px] border-t-accent p-6 md:p-7 flex flex-col justify-between; }
+  .award-winner-identity { @apply grid sm:grid-cols-[auto_1fr_auto] items-center gap-4; }
+  .award-winner-name { @apply mt-1.5 text-2xl font-black tracking-[-.03em] leading-tight; }
+  .award-winner-name a { @apply text-ink no-underline hover:underline; }
+  .award-winner-scorebox { @apply text-left sm:text-right; }
+  .award-winner-scorebox strong { @apply block text-4xl font-black tabular-nums leading-none tracking-[-.03em] text-ink; }
+
+  .award-metric-grid { @apply grid grid-cols-2 sm:grid-cols-4 gap-px bg-line border border-line mt-6; }
+  .award-metric-grid div { @apply bg-ivory/70 px-3.5 py-3; }
+  .award-metric-grid dt { @apply text-[9px] uppercase tracking-[.12em] font-bold text-muted; }
+  .award-metric-grid dd { @apply mt-1 text-lg font-black tabular-nums text-ink; }
+
+  .award-podium-panel { @apply bg-ivory/60 border border-line p-5 md:p-6; }
+  .award-podium-list { @apply list-none m-0 mt-3 p-0 divide-y divide-line; }
+  .award-podium-list li { @apply grid grid-cols-[2rem_auto_1fr_auto] items-center gap-3 py-3; }
+  .award-podium-list li.is-first { @apply bg-gold-soft/60 -mx-2 px-2; }
+  .award-podium-list a { @apply block truncate text-sm font-bold text-ink no-underline hover:underline; }
+  .award-podium-list small { @apply block truncate text-[11px] text-muted; }
+  .award-podium-score { @apply text-right tabular-nums; }
+  .award-podium-score strong { @apply block text-base font-black text-ink; }
+  .award-podium-score small { @apply block text-[10px] font-bold text-muted; }
+
+  /* Share / Copy button (Modern Web Guidance) */
+  .award-share { @apply relative inline-flex items-center gap-2; }
+  .award-share-btn { @apply inline-flex items-center justify-center gap-1.5 min-h-[2rem] min-w-[2rem] px-3 py-1.5 bg-white border border-gold-line text-xs font-bold text-ink cursor-pointer hover:bg-gold-soft transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent; }
+  .award-share-btn .icon-check { display: none; }
+  .award-share-btn[data-copied] .icon-copy { display: none; }
+  .award-share-btn[data-copied] .icon-check { display: inline; color: #7b6120; }
+  .award-share-tip { @apply inline-flex items-center px-2 py-0.5 rounded-sm bg-ink text-white text-[11px] font-bold whitespace-nowrap opacity-0 pointer-events-none transition-opacity duration-200; }
+  .award-share-tip:not(:empty) { opacity: 1; }
+
+  /* Homepage callout & player honour bar */
+  .award-callout { @apply mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-ivory border border-gold-line border-l-[4px] border-l-accent px-5 py-5 md:px-7; }
+  .award-callout h2 { @apply text-lg md:text-xl font-black tracking-[-.02em] text-ink; }
+  .award-callout p { @apply text-xs md:text-sm text-muted mt-1; }
+  .award-callout-actions { @apply flex flex-wrap items-center gap-3 shrink-0; }
+
+  .merit-honour-bar { @apply flex flex-wrap items-center gap-2 mt-3; }
+  .merit-honour-pill { @apply inline-flex items-center px-2.5 py-1 rounded-sm bg-gold-soft border border-gold-line text-xs font-black text-ink no-underline hover:border-accent transition-colors; }
+  .merit-honour-year { @apply inline-flex items-center px-2 py-0.5 rounded-full bg-white border border-gold-line text-[11px] font-bold tabular-nums text-ink no-underline hover:bg-gold-soft transition-colors; }
+}
+
+@keyframes award-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .award-grid > .award-card {
+    --stagger-time: 0.08s;
+    animation: award-card-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .award-grid > .award-card {
+      animation-delay: calc(sibling-index() * var(--stagger-time));
+    }
+  }
+
+  @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
+    .award-grid > .award-card:nth-child(1) { animation-delay: 0.04s; }
+    .award-grid > .award-card:nth-child(2) { animation-delay: 0.12s; }
+    .award-grid > .award-card:nth-child(3) { animation-delay: 0.20s; }
+    .award-grid > .award-card:nth-child(4) { animation-delay: 0.28s; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .award-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(198, 162, 82, 0.12) 50%, transparent 65%);
+    transform: translateX(-110%);
+    transition: transform 0.65s ease;
+  }
+  .award-card:hover::after {
+    transform: translateX(110%);
+  }
 }
 
 @media (max-width: 767px) {
