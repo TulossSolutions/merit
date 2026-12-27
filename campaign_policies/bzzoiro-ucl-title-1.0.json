@@ -1,0 +1,44 @@
+{
+  "version": "bzzoiro-ucl-1.0",
+  "config": {
+    "stage_weights": {
+      "qualifier": "1",
+      "group": "1",
+      "playoff": "1.10",
+      "r16": "1.15",
+      "quarter": "1.30",
+      "semi": "1.50",
+      "final": "1.75"
+    },
+    "stage_aliases": {
+      "qualification-round-1": "qualifier",
+      "qualification-round-2": "qualifier",
+      "qualification-round-3": "qualifier",
+      "qualification-round-4": "qualifier",
+      "qualifying-playoff-round": "qualifier",
+      "preliminary-round-semifinals": "qualifier",
+      "preliminary-round-final": "qualifier",
+      "first-round": "qualifier",
+      "second-round": "qualifier",
+      "third-round": "qualifier",
+      "league-phase": "group",
+      "group-stage": "group",
+      "knockout-playoff-round": "playoff",
+      "playoff-round": "playoff",
+      "round-of-16": "r16",
+      "quarterfinals": "quarter",
+      "semifinals": "semi",
+      "final": "final"
+    },
+    "performance_stage_weights": {
+      "qualifier": "1.05",
+      "group": "1.05",
+      "playoff": "1.05",
+      "r16": "1.06",
+      "quarter": "1.07",
+      "semi": "1.08",
+      "final": "1.10"
+    },
+    "title_points": "5"
+  }
+}

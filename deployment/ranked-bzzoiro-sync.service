@@ -1,0 +1,17 @@
+[Unit]
+Description=Merit daily Bzzoiro 2026/27+ fixture and profile sync
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=contabo
+Group=www-data
+WorkingDirectory=/var/www/x.tuloss.com/ranked
+EnvironmentFile=/var/www/x.tuloss.com/ranked/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+ExecStart=/var/www/x.tuloss.com/ranked/.venv/bin/python manage.py sync_recent_results --since-last-success
+ExecStart=/var/www/x.tuloss.com/ranked/.venv/bin/python manage.py sync_bzzoiro_profiles --season current --use-squads
+ExecStart=/var/www/x.tuloss.com/ranked/.venv/bin/python manage.py bridge_bzzoiro_players --season current --skip-hydrate --apply
+TimeoutStartSec=1h
+

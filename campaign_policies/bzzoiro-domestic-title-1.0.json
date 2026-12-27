@@ -1,0 +1,12 @@
+{
+  "version": "bzzoiro-domestic-1.0",
+  "config": {
+    "stage_weights": {
+      "league": "1"
+    },
+    "stage_aliases": {
+      "regular-season": "league"
+    },
+    "title_points": "3"
+  }
+}

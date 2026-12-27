@@ -1,0 +1,15 @@
+[Unit]
+Description=Merit weekly Bzzoiro Elo, scoring, and Monday publication
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=contabo
+Group=www-data
+WorkingDirectory=/var/www/x.tuloss.com/ranked
+EnvironmentFile=/var/www/x.tuloss.com/ranked/.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+Environment=MERIT_PRODUCTION_ALERTS=True
+ExecStart=/bin/bash -ec 'CUTOFF=$(date -u +%%Y-%%m-%%dT06:00:00Z); .venv/bin/python manage.py rebuild_elo --season current; .venv/bin/python manage.py recompute_scores --season current --as-of "$CUTOFF"; .venv/bin/python manage.py publish_rankings --season current --cutoff "$CUTOFF" --allow-unavailable'
+TimeoutStartSec=2h

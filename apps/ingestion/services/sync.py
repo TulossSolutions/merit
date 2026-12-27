@@ -68,6 +68,9 @@ def ingest_fixture_bundle(bundle, competition_season, provider="mock", request_p
     if bundle.fixture.available_minutes is not None:
         fixture.available_minutes=bundle.fixture.available_minutes
         fixture.save(update_fields=["available_minutes","updated_at"])
+    if bundle.fixture.neutral_venue and not fixture.neutral_venue:
+        fixture.neutral_venue=True
+        fixture.save(update_fields=["neutral_venue","updated_at"])
     for row in bundle.participations:
         player=aliases.get(str(row.player.id))
         created=False
@@ -79,7 +82,7 @@ def ingest_fixture_bundle(bundle, competition_season, provider="mock", request_p
             numerator=metric.numerator,denominator=metric.denominator,is_available=metric.available,source_type_id=metric.source_type_id) for metric in row.metrics],
             update_conflicts=True,unique_fields=["player_fixture","metric_key"],update_fields=["value","numerator","denominator","is_available","source_type_id","updated_at"])
     teams_with_minutes={row.team_id for row in bundle.participations if row.minutes>0}
-    usable=provider!="api_football" or teams_with_minutes=={bundle.fixture.home_team.id,bundle.fixture.away_team.id}
+    usable=provider not in ("api_football","bzzoiro") or teams_with_minutes=={bundle.fixture.home_team.id,bundle.fixture.away_team.id}
     fixture.stats_ingested_at=timezone.now() if usable else None
     fixture.player_data_unavailable_at=None if usable else timezone.now()
     fixture.save(update_fields=["stats_ingested_at","player_data_unavailable_at","updated_at"]); return fixture
@@ -123,8 +126,12 @@ def sync_fixtures(provider,season,start,end,unseen_only=False):
             if unseen_only and Fixture.objects.filter(provider=provider_name,provider_id=fixture.id,stats_ingested_at__isnull=False).exists():
                 continue
             try:
-                bundle=provider.get_fixture_details(fixture.id)
-                ingest_fixture_bundle(bundle,competition,provider_name,f"fixtures/{fixture.id};fixtures/players?fixture={fixture.id}"); imported+=1
+                bundle=provider.get_fixture_details(fixture)
+                request_path=f"events/{fixture.id}" if provider_name=="bzzoiro" else f"fixtures/{fixture.id};fixtures/players?fixture={fixture.id}"
+                saved_fixture=ingest_fixture_bundle(bundle,competition,provider_name,request_path)
+                for team_id in (saved_fixture.home_team_id,saved_fixture.away_team_id):
+                    TeamCompetitionSeason.objects.get_or_create(team_id=team_id,competition_season=competition,defaults={"active":True})
+                imported+=1
             except Exception as exc:
                 logger.exception("fixture_sync_failure provider=%s fixture=%s",provider_name,fixture.id)
                 failures.append((fixture.id,str(exc)))
@@ -162,6 +169,9 @@ def replay_fixture(provider,provider_fixture_id):
     if provider.provider_name == "api_football":
         league=(saved.payload["fixture"].get("league") or {})
         season_id=f"{league['id']}:{league['season']}"
+    elif provider.provider_name == "bzzoiro":
+        event=saved.payload["event"]
+        season_id=f"{event['league_id']}:{event['season_id']}"
     else:
         season_id=str((saved.payload.get("data") or saved.payload)["season_id"])
     competition=CompetitionSeason.objects.get(provider_season_id=season_id,competition__provider=provider.provider_name)

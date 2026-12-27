@@ -1,6 +1,11 @@
-# Times are UTC. Retrieve unseen completed fixtures each day.
+# Times are UTC. Retrieve unseen completed fixtures each day from Bzzoiro.
 0 3 * * * /path/to/venv/bin/python /path/to/app/manage.py sync_recent_results --since-last-success
-# Weekly deterministic aggregation and Monday publication.
+# Fetch targeted profiles for newly seen players (team squads first, then player fallback).
+30 3 * * * /path/to/venv/bin/python /path/to/app/manage.py sync_bzzoiro_profiles --season current --use-squads
+# Auto-bridge newly seen Bzzoiro players to existing canonical API-Football identities.
+45 3 * * * /path/to/venv/bin/python /path/to/app/manage.py bridge_bzzoiro_players --season current --skip-hydrate --apply
+# Weekly deterministic aggregation and Monday publication (allows documented UCL qualifier gaps).
 0 5 * * 1 /path/to/venv/bin/python /path/to/app/manage.py rebuild_elo --season current
 20 5 * * 1 /path/to/venv/bin/python /path/to/app/manage.py recompute_scores --season current --as-of "$(date -u +\%Y-\%m-\%dT06:00:00Z)"
-0 6 * * 1 /path/to/venv/bin/python /path/to/app/manage.py publish_rankings --season current --cutoff "$(date -u +\%Y-\%m-\%dT06:00:00Z)"
+0 6 * * 1 /path/to/venv/bin/python /path/to/app/manage.py publish_rankings --season current --cutoff "$(date -u +\%Y-\%m-\%dT06:00:00Z)" --allow-unavailable
+

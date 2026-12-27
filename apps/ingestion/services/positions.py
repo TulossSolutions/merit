@@ -4,14 +4,15 @@ from django.core.exceptions import ValidationError
 from apps.football.models import Position
 from apps.ingestion.models import PlayerPositionProfile,ReviewedPlayerPosition
 
-PROFILE_SOURCES={"api_football_profile","api_football_profile_with_reviewed_fallback"}
+PROFILE_SOURCES={"api_football_profile","api_football_profile_with_reviewed_fallback","provider_profile","provider_profile_with_reviewed_fallback"}
+REVIEWED_PROFILE_SOURCES={"api_football_profile_with_reviewed_fallback","provider_profile_with_reviewed_fallback"}
 
 def validate_position_overrides(overrides):
     if not isinstance(overrides,dict): raise ValueError("Position overrides must be an audited mapping")
     fields={"position","reviewer","source_path","source_sha256"}
     for identity,review in overrides.items():
-        if not isinstance(identity,str) or not re.fullmatch(r"api_football:[1-9][0-9]*",identity):
-            raise ValueError("Position overrides require a nonzero API-Football player identity")
+        if not isinstance(identity,str) or not re.fullmatch(r"(?:api_football|bzzoiro):[1-9][0-9]*",identity):
+            raise ValueError("Position overrides require a nonzero supported-provider player identity")
         if not isinstance(review,dict) or set(review)!=fields:
             raise ValueError("Position overrides require position, reviewer, source_path and source_sha256")
         if review["position"] not in (Position.GK,Position.DEF,Position.MID,Position.FWD):
@@ -43,7 +44,7 @@ def award_positions(player_ids,reviewed=False,overrides=None):
     validate_position_overrides(overrides)
     profiles={row.player_id:row for row in PlayerPositionProfile.objects.filter(player_id__in=player_ids)
         .select_related("source_payload","player").only("player_id","player__provider","player__provider_id","position","provider_position","checked_at","reason",
-            "source_payload_id","source_payload__payload_sha256")}
+            "source_payload_id","source_payload__provider","source_payload__payload_sha256")}
     missing=set(player_ids)-profiles.keys()
     if missing: raise ValidationError(f"Verified player profile lookup required for {len(missing)} players")
     reviews=latest_reviews(player_ids) if reviewed else {}
@@ -51,7 +52,8 @@ def award_positions(player_ids,reviewed=False,overrides=None):
     for pid,profile in profiles.items():
         if profile.position!=Position.UNKNOWN and (not profile.source_payload_id or profile.reason):
             raise ValidationError("Known award positions require verified profile payload evidence")
-        evidence={"source":"api_football.players/profiles.position","position":profile.position,
+        source_label="bzzoiro.players.position" if (profile.source_payload and profile.source_payload.provider=="bzzoiro") else "api_football.players/profiles.position"
+        evidence={"source":source_label,"position":profile.position,
             "provider_position":profile.provider_position,"checked_at":profile.checked_at.isoformat(),
             "payload_sha256":profile.source_payload.payload_sha256 if profile.source_payload else None,
             "policy":"current_profile_all_imported_seasons"}

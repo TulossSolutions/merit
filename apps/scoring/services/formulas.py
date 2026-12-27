@@ -13,7 +13,7 @@ def validate_formula(config):
     from .achievements import validate_achievement_config
     from apps.ingestion.services.positions import PROFILE_SOURCES,validate_position_overrides
     validate_achievement_config(config.get("achievements"))
-    if config.get("position_source","match") not in ("match","api_football_profile","api_football_profile_with_reviewed_fallback"):
+    if config.get("position_source","match") not in ({"match"}|PROFILE_SOURCES):
         raise ValueError("Unsupported award position source")
     overrides=config.get("position_overrides",{})
     validate_position_overrides(overrides)

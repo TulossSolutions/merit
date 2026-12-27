@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Merit daily Bzzoiro sync at 03:00 UTC
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+Unit=ranked-bzzoiro-sync.service
+
+[Install]
+WantedBy=timers.target

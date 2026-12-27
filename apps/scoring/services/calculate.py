@@ -2,7 +2,7 @@ from collections import defaultdict
 from decimal import Decimal
 import logging
 from django.db import transaction
-from apps.ingestion.services.positions import PROFILE_SOURCES, award_positions
+from apps.ingestion.services.positions import PROFILE_SOURCES, REVIEWED_PROFILE_SOURCES, award_positions
 from apps.football.models import Competition, PlayerFixture, Position
 from apps.scoring.models import PlayerSeasonScore
 from .achievements import prepare_season_achievements,season_achievement
@@ -49,7 +49,7 @@ def recompute_scores(season,formula,as_of):
     profiles={}
     if profile_based:
         profiles=award_positions({row.player_id for row in rows},
-            reviewed=formula.config["position_source"]=="api_football_profile_with_reviewed_fallback",
+            reviewed=formula.config["position_source"] in REVIEWED_PROFILE_SOURCES,
             overrides=formula.config.get("position_overrides"))
     grouped=defaultdict(list)
     for row in rows:

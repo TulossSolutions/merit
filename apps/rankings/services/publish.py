@@ -3,7 +3,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 from apps.football.models import PlayerFixture, Position
-from apps.ingestion.services.positions import PROFILE_SOURCES
+from apps.ingestion.services.positions import PROFILE_SOURCES, REVIEWED_PROFILE_SOURCES
 from apps.rankings.models import RankingEntry, RankingSnapshot
 from apps.scoring.models import PlayerSeasonScore
 from apps.scoring.services.formulas import validate_formula
@@ -27,10 +27,12 @@ def publish(season,formula,cutoff,force=False,*,allow_unavailable=False,weekly_r
     coverage=snapshot_coverage(season,cutoff,allow_unavailable)
     if weekly_replay is not None: coverage["weekly_replay"]=weekly_replay
     if formula.config.get("position_source") in PROFILE_SOURCES:
+        pos_source=formula.config["position_source"]
         unknown=list(PlayerSeasonScore.objects.filter(season=season,formula=formula,as_of=cutoff,position=Position.UNKNOWN).values_list("minutes",flat=True))
-        coverage["position_profiles"]={"source":"api_football.players/profiles.position","unavailable_players":len(unknown),
+        coverage_source="provider.player_profile.position" if pos_source.startswith("provider_profile") else "api_football.players/profiles.position"
+        coverage["position_profiles"]={"source":coverage_source,"unavailable_players":len(unknown),
             "unavailable_minutes":sum(unknown),"policy":"current_profile_all_imported_seasons"}
-        if formula.config["position_source"]=="api_football_profile_with_reviewed_fallback":
+        if pos_source in REVIEWED_PROFILE_SOURCES:
             coverage["position_profiles"]["policy"]="profile_first_reviewed_fallback_all_imported_seasons"
             coverage["position_profiles"]["reviewed_players"]=PlayerSeasonScore.objects.filter(
                 season=season,formula=formula,as_of=cutoff,context_summary__award_position__source="manual_reviewed_position").count()

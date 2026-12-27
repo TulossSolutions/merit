@@ -1,0 +1,38 @@
+{
+  "version": "bzzoiro-national-major-1.0",
+  "config": {
+    "stage_weights": {
+      "qualifier": "1",
+      "group": "1",
+      "playoff": "1.10",
+      "r16": "1.15",
+      "quarter": "1.30",
+      "semi": "1.50",
+      "third": "1",
+      "final": "1.75"
+    },
+    "stage_aliases": {
+      "qualification-round-1": "qualifier",
+      "group-stage": "group",
+      "league-phase": "group",
+      "playoff-round": "playoff",
+      "round-of-32": "playoff",
+      "round-of-16": "r16",
+      "quarterfinals": "quarter",
+      "semifinals": "semi",
+      "match-for-3rd-place": "third",
+      "final": "final"
+    },
+    "performance_stage_weights": {
+      "qualifier": "1",
+      "group": "1",
+      "playoff": "1",
+      "r16": "1.05",
+      "quarter": "1.08",
+      "semi": "1.10",
+      "third": "1",
+      "final": "1.15"
+    },
+    "title_points": "5"
+  }
+}

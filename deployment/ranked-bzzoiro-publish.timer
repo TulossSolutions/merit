@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Merit weekly Bzzoiro publication Mondays at 05:00 UTC
+
+[Timer]
+OnCalendar=Mon *-*-* 05:00:00 UTC
+Persistent=true
+Unit=ranked-bzzoiro-publish.service
+
+[Install]
+WantedBy=timers.target
