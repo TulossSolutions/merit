@@ -377,8 +377,16 @@ class BzzoiroProvider:
         team_ids = {fixture.home_team.id, fixture.away_team.id}
         lineup_map = self._lineup_lookup(payload.get("lineups"))
         max_minutes = fixture.available_minutes if fixture.available_minutes is not None else 120
+        raw_rows = (payload.get("player_stats") or {}).get("player_stats") or []
+        played_rows = [row for row in raw_rows if int(row.get("minutes_played") or 0) > 0]
+        match_flags = {
+            "xg": any(row.get("expected_goals") is not None for row in played_rows),
+            "xa": any(row.get("expected_assists") is not None for row in played_rows),
+            "gp": any(row.get("goals_prevented") is not None for row in played_rows),
+            "tp": any(row.get("total_progression") is not None for row in played_rows),
+        }
         participations = []
-        for row in (payload.get("player_stats") or {}).get("player_stats") or []:
+        for row in raw_rows:
             team_id = str(row.get("team_id"))
             if team_id not in team_ids:
                 continue
@@ -405,12 +413,12 @@ class BzzoiroProvider:
                     position,
                     bool(meta.get("started", False)),
                     minutes,
-                    tuple(self._metrics(row)),
+                    tuple(self._metrics(row, match_flags=match_flags)),
                 )
             )
         return ProviderFixtureBundle(fixture, tuple(participations), payload)
 
-    def _metrics(self, stats):
+    def _metrics(self, stats, match_flags=None):
         def _rate_metric(key, value, numerator, denominator):
             if value is None:
                 return None
@@ -477,5 +485,60 @@ class BzzoiroProvider:
             save_metric = _rate_metric("saves", saves, saves, denominator)
             if save_metric:
                 metrics.append(save_metric)
+
+        # v3.0 enrichment metrics (signed / xG / progression / GK / defensive / discipline)
+        xg_tracked = (match_flags is None and stats.get("expected_goals") is not None) or (
+            match_flags is not None and match_flags.get("xg")
+        )
+        if xg_tracked:
+            xg = _decimal(stats.get("expected_goals"))
+            if xg is None and match_flags is not None and match_flags.get("xg"):
+                xg = Decimal("0")
+            if xg is not None:
+                metrics.append(ProviderMetric("expected_goals", xg, None, None, True))
+                if values.get("goals") is not None:
+                    metrics.append(ProviderMetric("goals_minus_xg", values["goals"] - xg, None, None, True))
+
+        if (match_flags is None or match_flags.get("xa")) and stats.get("expected_assists") is not None:
+            xa = _decimal(stats.get("expected_assists"))
+            if xa is not None:
+                metrics.append(ProviderMetric("expected_assists", xa, None, None, True))
+
+        if (match_flags is None or match_flags.get("gp")) and stats.get("goals_prevented") is not None:
+            gp = _decimal(stats.get("goals_prevented"))
+            if gp is not None:
+                metrics.append(ProviderMetric("goals_prevented", gp, None, None, True))
+
+        if (match_flags is None or match_flags.get("tp")) and stats.get("total_progression") is not None:
+            tp = _decimal(stats.get("total_progression"))
+            if tp is not None:
+                metrics.append(ProviderMetric("total_progression", tp, None, None, True))
+
+        if stats.get("penalty_faced") is not None:
+            pfaced = _decimal(stats.get("penalty_faced"))
+            psaved = _decimal(stats.get("penalty_save")) or Decimal("0")
+            if pfaced is not None and pfaced >= 0:
+                numerator = min(psaved, pfaced) if pfaced > 0 else Decimal("0")
+                metrics.append(ProviderMetric("penalty_saves", psaved, numerator, pfaced, True))
+
+        if stats.get("won_tackle") is not None:
+            tackles_won = _decimal(stats.get("won_tackle"))
+            if tackles_won is not None:
+                metrics.append(ProviderMetric("tackles_won", tackles_won, None, None, True))
+
+        if stats.get("outfielder_block") is not None:
+            blocks = _decimal(stats.get("outfielder_block"))
+            if blocks is not None:
+                metrics.append(ProviderMetric("blocks", blocks, None, None, True))
+
+        if stats.get("challenge_lost") is not None:
+            challenges_lost = _decimal(stats.get("challenge_lost"))
+            if challenges_lost is not None:
+                metrics.append(ProviderMetric("challenges_lost", challenges_lost, None, None, True))
+
+        if stats.get("yellow_card") is not None or stats.get("red_card") is not None:
+            yc = _decimal(stats.get("yellow_card")) or Decimal("0")
+            rc = _decimal(stats.get("red_card")) or Decimal("0")
+            metrics.append(ProviderMetric("card_points", yc + Decimal("3") * rc, None, None, True))
 
         return metrics

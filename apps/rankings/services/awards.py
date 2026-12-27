@@ -45,6 +45,12 @@ RATE_METRIC_KEYS = frozenset({
     "pass_accuracy",
     "long_pass_accuracy",
     "goal_conversion_rate",
+    "penalty_save_rate",
+})
+SIGNED_DISPLAY_METRIC_KEYS = frozenset({
+    "goals_prevented_per90",
+    "goals_minus_xg_per90",
+    "total_progression_per90",
 })
 
 
@@ -67,6 +73,8 @@ def _format_metric_value(key: str, raw_value) -> str:
     val = float(raw_value)
     if key in RATE_METRIC_KEYS and 0 <= val <= 1:
         return f"{val * 100:.1f}%"
+    if key in SIGNED_DISPLAY_METRIC_KEYS and val > 0:
+        return f"+{val:.2f}"
     return f"{val:.2f}"
 
 

@@ -4,6 +4,8 @@ from apps.football.models import Fixture,Player,PlayerFixture,PlayerFixtureMetri
 from apps.scoring.models import PlayerSeasonScore
 from apps.football.award_periods import fixtures_for_award_period
 
+SIGNED_METRIC_KEYS = frozenset({"goals_prevented", "total_progression", "goals_minus_xg"})
+
 def check_quality(season,as_of=None,*,allow_unavailable=False):
     issues=[]
     def add(level,code,count):
@@ -22,7 +24,7 @@ def check_quality(season,as_of=None,*,allow_unavailable=False):
     add("ERROR","missing_opponent",PlayerFixture.objects.filter(fixture__in=scoring_fixtures,opponent__isnull=True).count())
     add("ERROR","same_team_and_opponent",PlayerFixture.objects.filter(fixture__in=scoring_fixtures,team=F("opponent")).count())
     add("ERROR","player_assigned_outside_fixture_teams",PlayerFixture.objects.filter(fixture__in=scoring_fixtures).exclude(Q(team=F("fixture__home_team"))|Q(team=F("fixture__away_team"))).count())
-    add("ERROR","negative_count_statistics",PlayerFixtureMetric.objects.filter(player_fixture__fixture__in=scoring_fixtures,value__lt=0).count())
+    add("ERROR","negative_count_statistics",PlayerFixtureMetric.objects.filter(player_fixture__fixture__in=scoring_fixtures,value__lt=0).exclude(metric_key__in=SIGNED_METRIC_KEYS).count())
     add("ERROR","numerator_greater_than_denominator",PlayerFixtureMetric.objects.filter(player_fixture__fixture__in=scoring_fixtures,numerator__gt=F("denominator")).count())
     scores=PlayerSeasonScore.objects.filter(season=season)
     if as_of is not None: scores=scores.filter(as_of=as_of)

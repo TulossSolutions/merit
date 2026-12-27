@@ -55,9 +55,13 @@ def prepare_season_achievements(season,as_of,config):
             errors.append(f"Incomplete achievement evidence: {evidence['reason']} ({key})"); continue
         if "title_points" not in campaign.policy.config: raise ValidationError(f"Title points are not configured for {key}.")
         prepared.append((campaign,data))
+    configured_providers={key.partition(":")[0] for key in config["policy_versions"]}
+    season_providers=set(season.competitionseason_set.filter(competition__is_tracked=True).values_list("competition__provider",flat=True))
+    filter_by_season_provider=len(configured_providers)>1 and bool(season_providers)
     for key in config["policy_versions"]:
         provider,separator,provider_id=key.partition(":")
         if not separator: raise ValidationError("Competition policy keys must use provider:provider_id.")
+        if filter_by_season_provider and provider not in season_providers: continue
         editions=season.competitionseason_set.filter(competition__provider=provider,competition__provider_id=provider_id)
         if not editions.exists():
             if Competition.objects.filter(provider=provider,provider_id=provider_id,participant_type="NATIONAL",is_tracked=True).exists():

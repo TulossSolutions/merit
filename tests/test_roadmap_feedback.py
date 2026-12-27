@@ -65,11 +65,12 @@ def test_original_twenty_items_order_and_completion_notes_preserved(client):
             if title != "Hall of Merit awards pages"
         ]
         assert actual == titles
-    assert len(soup.select(".roadmap-item del")) == 4
+    assert len(soup.select(".roadmap-item del")) == 7
     text = soup.get_text()
     assert "archive loading in progress" in text
     assert "Hall of Merit awards pages" in text
     assert "award ceremony & honour-roll OG posters implemented" in text
+    assert "implemented in v3.0" in text
     assert len(soup.select(".roadmap-votes button")) == 42
     assert "no-store" in response.headers["Cache-Control"]
     assert "Cookie" in response.headers["Vary"]
