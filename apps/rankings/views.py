@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404,render
 from django.urls import reverse
 from django.views.decorators.cache import cache_page
 from django.views.decorators.vary import vary_on_headers
+from apps.core.seo import build_canonical_url
 from apps.football.models import Player, Position, Season
 from apps.rankings.models import RankingEntry
 from apps.rankings.services.awards import player_merit_awards
@@ -56,6 +57,10 @@ def ranking(request,position_slug):
     season_label=f"{snapshot.season.name} " if snapshot else ""
     page_title=f"{season_label}{role_label} rankings"
     context={"snapshot":snapshot,"position":position,"position_slug":position_slug,"page":page,"headline_labels":headline_labels,"seasons":Season.objects.filter(is_published=True).order_by("-starts_on"),"page_title":page_title}
+    params=[]
+    if season_slug and season: params.append(("season",season.slug))
+    if page and page.number>1: params.append(("page",str(page.number)))
+    context["canonical_url"]=build_canonical_url(request,reverse("ranking",args=[position_slug]),params)
     context["page_description"]=(f"Explore Merit's {season_label}{role_label.lower()} football rankings. "
         "Compare player scores, key statistics and weekly movement, with every score explained.")
     template="rankings/partials/ranking_content.html" if request.headers.get("HX-Request")=="true" else "rankings/ranking_page.html"
@@ -118,11 +123,13 @@ def player_detail(request,slug):
         "positional rank, score breakdown, season history and ranking progression.") if entry else (
         f"Explore {player.name}'s football profile on Merit, including available season rankings, "
         "performance statistics and published ranking history.")
+    params=[("season",selected_season.slug)] if (season_slug and selected_season) else []
+    canonical_url=build_canonical_url(request,reverse("player_detail",args=[player.slug]),params)
     return render(request,"players/detail.html",{"player":player,"entry":entry,"score":score,"achievements":achievements,
         "merit_awards":player_merit_awards(player),
         "season_history":season_history,"seasons":[item.snapshot.season for item in season_history],"selected_season":selected_season,
         "minutes_breakdown":minutes_breakdown,
-        "chart_points":chart_points,"chart_dates":chart_dates,"chart_ranks":chart_ranks,"required_minutes":required_minutes,"page_title":player.name,"page_description":description})
+        "chart_points":chart_points,"chart_dates":chart_dates,"chart_ranks":chart_ranks,"required_minutes":required_minutes,"canonical_url":canonical_url,"page_title":player.name,"page_description":description})
 def compare(request):
     season_slug=request.GET.get("season"); season=get_object_or_404(Season,slug=season_slug,is_published=True) if season_slug else None
     snapshot=latest_snapshot(season); players=Player.objects.none()
@@ -136,9 +143,21 @@ def compare(request):
         "See scores, minutes and position-relative statistics side by side.") if a and b else (
         f"Compare players' {season_label}football performance on Merit. "
         "Select a season and players to explore scores, minutes and position-relative statistics side by side.")
+    is_complete_pair=bool(a and b and a.pk!=b.pk)
+    if is_complete_pair:
+        params=[]
+        if season_slug and snapshot: params.append(("season",snapshot.season.slug))
+        params.extend([("a",a.slug),("b",b.slug)])
+        canonical_url=build_canonical_url(request,reverse("compare"),params)
+        page_title=f"{a.name} vs {b.name} — {season_label}Compare on Merit"
+        meta_robots=None
+    else:
+        canonical_url=build_canonical_url(request,reverse("compare"))
+        page_title="Compare players"
+        meta_robots="noindex, follow" if request.GET else None
     return render(request,template,{"snapshot":snapshot,"a":a,"b":b,"rows":rows,"players":players,
         "seasons":Season.objects.filter(is_published=True).order_by("-starts_on"),
-        "different_positions":a and b and a.primary_position!=b.primary_position,"page_title":"Compare players","page_description":description})
+        "different_positions":a and b and a.primary_position!=b.primary_position,"canonical_url":canonical_url,"meta_robots":meta_robots,"page_title":page_title,"page_description":description})
 def player_search(request):
     q=request.GET.get("q","").strip(); qs=Player.objects.none()
     if len(q)>=2:

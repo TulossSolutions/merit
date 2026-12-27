@@ -1,0 +1,36 @@
+{% extends 'articles/article_base.html' %}
+{% block article_body %}
+<p>On paper, building a deterministic football ranking engine sounds simple: fetch match stats from an API, normalize per 90 minutes, compute percentiles, publish every Monday. In practice, every football data provider lies to you — usually silently, and always in the exact place where a silent zero or bad join corrupts an entire season.</p>
+
+<p>Merit's production database currently holds <strong>25,282 fixtures</strong>, <strong>868,671 player-match rows</strong>, <strong>41,785 retained raw JSON payloads</strong>, <strong>23,606 player profiles</strong>, and <strong>593 immutable public snapshots</strong> across 12 published seasons and 8 formula versions (<a href="{% url 'changelog' %}">v1.0 through v2.0</a>). Here are the five failure modes that actually broke our assumptions — and the invariants we built to contain them.</p>
+
+<h2>1. Ghost IDs, duplicate humans, and cross-provider bridges</h2>
+<p>You expect a player ID to behave like a primary key. Live feeds treat it more like a suggestion. Three distinct identity bugs hit production:</p>
+<ul>
+  <li><strong>The <code>provider_id = "0"</code> placeholder.</strong> Unmapped players occasionally arrive with literal ID <code>0</code>. Merit retains the raw record for auditing, quarantines the row, and excludes it from every ranking, search response, award podium, and sitemap.</li>
+  <li><strong>One human, two IDs inside the same provider.</strong> Duplicate entries split a player's minutes and trophy campaigns in half — for example, Bryan Mbeumo required an explicit canonical identity alias in Formula v1.5 so his original raw payloads stay intact while his career resolves to one player page.</li>
+  <li><strong>Switching providers without shattering history.</strong> Moving 2026/27 scoring from API-Football to Bzzoiro (Formula v2.0) required creating and auditing <strong>3,492 canonical player identity aliases</strong> so career URLs, historical awards, and match archives stay linked to the same human.</li>
+</ul>
+
+<h2>2. Mathematically impossible match stats</h2>
+<p>Every so often, a provider reports a match where a player scored more goals than shots taken — yielding a shot-conversion ratio above 100%. Downstream, a percentile formula rewards that impossible ratio as a 100th-percentile finisher.</p>
+
+<p>The tempting engineering shortcut is to "fix" shots to match goals. We refused to invent replacement counts. Merit's shot-consistency check preserves the raw provider goal and shot fields verbatim, flags the contradiction, and marks the impossible conversion ratio unavailable instead of scoring corrupted math. Affected fixtures can be selectively re-fetched in bounded, audited batches with before/after repair records.</p>
+
+<h2>3. The 90-vs-120-minute penalty shootout trap</h2>
+<p>When a cup tie ends in penalties, the fixture status comes back as <code>PEN</code>. That single string does <em>not</em> tell you how many minutes preceded the shootout. In Copa América knockouts (outside the final), a draw goes straight to penalties after 90 minutes. In the Champions League and World Cup knockouts, it goes to extra time (120 minutes).</p>
+
+<p>Because Merit's trophy contribution formula divides <code>player_minutes / available_match_minutes</code>, guessing 90 when 120 were played overstates every substitute and starter by 33%. Merit blocks campaign credit whenever a shootout fixture lacks explicit elapsed-time evidence rather than guessing a denominator.</p>
+
+<h2>4. Missing payloads are not zero performance</h2>
+<p>Historical football archives always have holes. Inside Merit's published snapshots, match coverage reaches 97.9% in 2023/24 and 98.5% in 2020/21 — but drops to <strong>95.2% in 2017/18</strong>, <strong>94.1% in 2016/17</strong>, and <strong>86.8% in 2018/19</strong>. Treating an unreturned fixture payload as zeros silently crushes players who happened to play in uncovered rounds.</p>
+
+<p>Two rules keep missing data honest: first, any metric below the <strong>15% coverage threshold</strong> is disabled cohort-wide and its weight is redistributed across available metrics (never imputed as zero). Second, every snapshot freezes its exact coverage percentage and missing competition/stage groups inside <code>coverage_summary</code> and displays a warning banner directly on incomplete rankings and award pages.</p>
+
+<h2>5. Immutable snapshots beat "live recalculation"</h2>
+<p>Most sports sites recompute leaderboards in place whenever a provider patches a tackle or changes a weight. That makes yesterday's debate unreproducible: a screenshot from Tuesday no longer matches the URL on Friday.</p>
+
+<p>Merit separates raw ingestion from publication. All <strong>41,785 raw JSON payloads</strong> stay retained locally, so formula upgrades (like <a href="{% url 'article_detail' 'the-michael-olise-problem' %}">v1.6's position override</a> or v2.0's provider cutover) and historical weekly replays execute with zero live API calls and write <strong>new immutable snapshots</strong> without overwriting published history. Public web requests never touch the provider or compute scores — they only read frozen rows.</p>
+
+<p>Read the full rulebook in the <a href="{% url 'methodology' %}">methodology</a>, trace every model change in the <a href="{% url 'changelog' %}">formula changelog</a>, or inspect the code directly on <a href="https://github.com/TulossSolutions/merit">GitHub</a>.</p>
+{% endblock %}

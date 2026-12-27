@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block extra_head %}
+<script type="application/ld+json">{{ structured_data_json|safe }}</script>
+{% endblock %}
+{% block content %}
+<section class="intro">
+  <p class="eyebrow">Research &amp; essays</p>
+  <h1>Articles</h1>
+  <p class="home-deck">Evidence-led studies from Merit's deterministic archive — published when the data has something worth arguing about, not on a content calendar.</p>
+</section>
+
+<div class="grid md:grid-cols-2 gap-px bg-line border border-line">
+  {% for item in articles %}
+  <article class="bg-white p-6 flex flex-col justify-between gap-4">
+    <div>
+      <p class="eyebrow">{{ item.eyebrow }}</p>
+      <h2 class="text-xl leading-snug"><a class="no-underline hover:underline" href="{% url 'article_detail' item.slug %}">{{ item.title }}</a></h2>
+      <p class="mt-3 text-sm leading-6 text-muted">{{ item.deck }}</p>
+    </div>
+    <div class="flex items-center justify-between gap-4 pt-4 border-t border-line text-xs text-muted">
+      <span><time datetime="{{ item.published_at }}">{{ item.published_display }}</time> · {{ item.reading_time }}</span>
+      <a class="font-bold text-ink no-underline hover:underline" href="{% url 'article_detail' item.slug %}">Read essay →</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

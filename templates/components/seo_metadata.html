@@ -1,8 +1,9 @@
 <meta name="description" content="{{ meta_description }}">
-<link rel="canonical" href="{{ request.build_absolute_uri }}">
+{% if meta_robots %}<meta name="robots" content="{{ meta_robots }}">{% endif %}
+<link rel="canonical" href="{{ canonical_url|default:request.build_absolute_uri }}">
 <meta property="og:title" content="{{ meta_title }}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta property="og:type" content="{{ meta_type|default:'website' }}">
+<meta property="og:url" content="{{ canonical_url|default:request.build_absolute_uri }}">
 <meta property="og:description" content="{{ meta_description }}">
 <meta property="og:site_name" content="Merit">
 <meta property="og:locale" content="en_US">

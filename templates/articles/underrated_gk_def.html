@@ -1,0 +1,92 @@
+{% extends 'articles/article_base.html' %}
+{% block article_body %}
+<p>Individual football awards have a predictable blind spot. When voters only pick one winner, they gravitate toward goals, superclubs, and deep Champions League runs. A goalkeeper keeping a mid-table defence afloat with an 80% save percentage rarely gets a paragraph in October, let alone a podium.</p>
+
+<p>When Merit ranked <a href="{% url 'awards_position' 'goalkeepers' %}">goalkeepers</a> and <a href="{% url 'awards_position' 'defenders' %}">defenders</a> in their own cohorts from 2016 to 2026 — stripping out headlines and team prestige — the winners looked very different from the red-carpet consensus.</p>
+
+<h2>Goalkeepers: superclubs don't own the net</h2>
+<p>Across eleven completed editions, only two goalkeepers won more than once: <strong><a href="{% url 'player_detail' 'thibaut-courtois' %}?season=2021-22">Thibaut Courtois</a></strong> (2022 and 2023) and <strong><a href="{% url 'player_detail' 'keylor-navas' %}?season=2020-21">Keylor Navas</a></strong> (2016 and 2021). Courtois's 2022 season (79.76 across 4,650 minutes against 1526.4 average opponent Elo) beat Mike Maignan by +6.64 points — the widest goalkeeper margin in the archive. Navas's 2021 run at PSG (79.96, 79.5% save percentage, 1524.6 opponent Elo) edged Emiliano Martínez by 0.34.</p>
+
+<p>Just as interesting are the six seasons where a goalkeeper outside Europe's trophy-winning superclubs topped the board outright:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Year</th>
+        <th scope="col">Winner &amp; club</th>
+        <th scope="col">Score (margin)</th>
+        <th scope="col">Save %</th>
+        <th scope="col">Saves / 90</th>
+        <th scope="col">Clean sheets</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2017 %}">2017</a></td>
+        <td><a href="{% url 'player_detail' 'gianluigi-donnarumma' %}?season=2016-17">Gianluigi Donnarumma</a> (AC Milan)</td>
+        <td>78.06 (+0.88)</td>
+        <td>76.4%</td>
+        <td>3.85</td>
+        <td>31.6%</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2018 %}">2018</a></td>
+        <td><a href="{% url 'player_detail' 'ron-robert-zieler' %}?season=2017-18">Ron-Robert Zieler</a> (VfB Stuttgart)</td>
+        <td>76.60 (+1.01)</td>
+        <td>76.8%</td>
+        <td>3.51</td>
+        <td>35.3%</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2019 %}">2019</a></td>
+        <td><a href="{% url 'player_detail' 'walter-benitez' %}?season=2018-19">Walter Benítez</a> (Nice)</td>
+        <td>80.24 (+3.25)</td>
+        <td>80.0%</td>
+        <td>3.32</td>
+        <td>45.7%</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2024 %}">2024</a></td>
+        <td><a href="{% url 'player_detail' 'michele-di-gregorio' %}?season=2023-24">Michele Di Gregorio</a> (Monza)</td>
+        <td>79.17 (+0.59)</td>
+        <td>78.9%</td>
+        <td>3.99</td>
+        <td>38.7%</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2025 %}">2025</a></td>
+        <td><a href="{% url 'player_detail' 'vanja-milinkovic-savic' %}?season=2024-25">Vanja Milinković-Savić</a> (Torino)</td>
+        <td>75.03 (+0.85)</td>
+        <td>78.5%</td>
+        <td>3.66</td>
+        <td>27.0%</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2026 %}">2026</a></td>
+        <td><a href="{% url 'player_detail' 'ivan-provedel' %}?season=2025-26">Ivan Provedel</a> (Lazio)</td>
+        <td>77.08 (+0.04)</td>
+        <td>76.9%</td>
+        <td>3.33</td>
+        <td>44.4%</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<p><strong>Walter Benítez (Nice, 2019)</strong> posted the highest single-season goalkeeper score in the archive (80.24), stopping 80.0% of shots with a 45.7% clean-sheet rate to finish +3.25 ahead of Champions League winner Alisson (76.99). <strong>Michele Di Gregorio (Monza, 2024)</strong> topped Donnarumma (78.58) and Gregor Kobel (74.87) with 3.99 saves/90 and a 78.9% save rate — validation of the exact shot-stopping leap that earned him a move to Juventus. And in 2026, Lazio's <strong>Ivan Provedel</strong> (77.08) edged Angers' <strong>Hervé Koffi</strong> (77.04) by four hundredths of a point.</p>
+
+<h2>Defenders: zero repeat winners in eleven years</h2>
+<p>While Lionel Messi won six Attacker titles and Thiago Alcântara won four Midfielder titles, <strong>no defender has repeated in eleven completed editions</strong>.</p>
+
+<p>When the archive hits its cleanest signal, it highlights defenders thriving against elite opposition: <strong><a href="{% url 'player_detail' 'mats-hummels' %}?season=2023-24">Mats Hummels</a> (Dortmund, 2024)</strong> scored 84.07 against an average opponent Elo of <strong>1531.8</strong> — the toughest schedule of any winner at any position — pairing 3.60 tackles/90 with 1.93 interceptions/90 and a 64.0% duel win rate. <strong><a href="{% url 'player_detail' 'joel-matip' %}?season=2018-19">Joël Matip</a> (Liverpool, 2019)</strong> scored 81.60 at 1525.9 opponent Elo (69.1% duels). <strong><a href="{% url 'player_detail' 'nordi-mukiele' %}?season=2019-20">Nordi Mukiele</a> (RB Leipzig, 2020)</strong> reached 82.45 with an 83.3% duel win rate, and <strong><a href="{% url 'player_detail' 'maximilian-mittelstadt' %}?season=2024-25">Maximilian Mittelstädt</a> (Stuttgart, 2025)</strong> won by +2.46 with 3.11 tackles/90.</p>
+
+<h2>What the numbers still miss</h2>
+<p>Both columns carry real, measurable blind spots that we refuse to paper over:</p>
+<ul>
+  <li><strong>Goalkeepers need post-shot expected goals (PSxG).</strong> Save percentage and saves per 90 cannot separate a goalkeeper facing low-value shots from the edge of the box from one turning top-corner rockets behind the post. Adding PSxG and goals prevented is one of the highest-impact upgrades on the <a href="{% url 'roadmap' %}">roadmap</a>.</li>
+  <li><strong>Defenders need possession-adjusted metrics.</strong> That explains why Merit crowned <strong>Shkodran Mustafi (2018, 79.69)</strong>, <strong>Liam Cooper (2021, 83.74)</strong>, and <strong>Malang Sarr (2026, 78.22)</strong> ahead of defenders playing for 65%-possession title contenders. Raw tackles and interceptions measure how often a defender was <em>asked</em> to act — not how calmly their positioning prevented the chance from forming at all.</li>
+</ul>
+
+<p>The takeaway isn't that the raw numbers are useless. Walter Benítez and Michele Di Gregorio prove how much genuine talent vanishes behind big-club bias. It is that honest ratings tell you both who the numbers surfaced <em>and</em> where the ruler still bends.</p>
+{% endblock %}

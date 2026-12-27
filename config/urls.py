@@ -3,7 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.urls import reverse_lazy
 from django.contrib.sitemaps.views import sitemap
-from apps.core.sitemaps import AwardSitemap,PlayerSitemap,SeasonSitemap,StaticSitemap
+from apps.core.sitemaps import ArticleSitemap,AwardSitemap,PlayerSitemap,SeasonSitemap,StaticSitemap
 from apps.core import views as core
 from apps.core import roadmap_views as roadmap
 from apps.rankings import awards_views
@@ -13,7 +13,7 @@ urlpatterns=[
     path("",core.home,name="home"),
     path("healthz/",core.health,name="health"),
     path("robots.txt",core.robots,name="robots"),
-    path("sitemap.xml",sitemap,{"sitemaps":{"static":StaticSitemap,"awards":AwardSitemap,"players":PlayerSitemap,"seasons":SeasonSitemap}},name="sitemap"),
+    path("sitemap.xml",sitemap,{"sitemaps":{"static":StaticSitemap,"awards":AwardSitemap,"articles":ArticleSitemap,"players":PlayerSitemap,"seasons":SeasonSitemap}},name="sitemap"),
     path("awards/",awards_views.awards_index,name="awards_index"),
     path("awards/og-image/",awards_views.awards_og_image,name="awards_og_image"),
     path("awards/<int:year>/",awards_views.awards_edition,name="awards_edition"),
@@ -25,6 +25,8 @@ urlpatterns=[
     path("players/search/",rankings.player_search,name="player_search"),
     path("players/<slug:slug>/",rankings.player_detail,name="player_detail"),
     path("compare/",rankings.compare,name="compare"),
+    path("articles/",core.articles_index,name="articles_index"),
+    path("articles/<slug:slug>/",core.article_detail,name="article_detail"),
     path("methodology/",core.methodology,name="methodology"),
     path("roadmap/",roadmap.index,name="roadmap"),
     path("roadmap/items/<int:item_id>/vote/",roadmap.vote,name="roadmap_vote"),

@@ -1,0 +1,124 @@
+{% extends 'articles/article_base.html' %}
+{% block article_body %}
+<p>Every autumn, football settles a year of matches with a vote. Journalists rank narratives, players trade favours, and debate turns on whoever played the sharpest thirty minutes in May. Merit built the opposite experiment: eleven completed seasons (<a href="{% url 'awards_edition' 2016 %}">2016</a> through <a href="{% url 'awards_edition' 2026 %}">2026</a>), scored strictly from normalized match data, opponent Elo, competition context, and participation-weighted trophies.</p>
+
+<p>No voting panels. No single "best player" trophy forcing a goalkeeper into the same rubric as a striker. Instead, four separate awards every year: Attacker, Midfielder, Defender, and Goalkeeper. When you remove votes from 2016–2026, two things jump off the page. First, football's consensus misses entire seasons of dominance. Second, Merit's own formula exposes a real blind spot that is worth calling out openly.</p>
+
+<h2>Eleven years without a single vote</h2>
+<p>Below is the complete public record from the <a href="{% url 'awards_index' %}">Hall of Merit</a> (Formulas v1.5 and v1.6), covering the five major European leagues, the Champions League, and verified major national-team tournaments.</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Year</th>
+        <th scope="col">Attacker</th>
+        <th scope="col">Midfielder</th>
+        <th scope="col">Defender</th>
+        <th scope="col">Goalkeeper</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2016 %}">2016</a></td>
+        <td><a href="{% url 'player_detail' 'lionel-messi' %}?season=2015-16">Lionel Messi</a> (91.11)</td>
+        <td><a href="{% url 'player_detail' 'thiago-alcantara' %}?season=2015-16">Thiago Alcântara</a> (73.43)</td>
+        <td><a href="{% url 'player_detail' 'gabriel-paulista' %}?season=2015-16">Gabriel Paulista</a> (75.95)</td>
+        <td><a href="{% url 'player_detail' 'keylor-navas' %}?season=2015-16">Keylor Navas</a> (77.26)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2017 %}">2017</a></td>
+        <td><a href="{% url 'player_detail' 'lionel-messi' %}?season=2016-17">Lionel Messi</a> (89.20)</td>
+        <td><a href="{% url 'player_detail' 'thiago-alcantara' %}?season=2016-17">Thiago Alcântara</a> (77.74)</td>
+        <td><a href="{% url 'player_detail' 'nicolas-otamendi' %}?season=2016-17">Nicolás Otamendi</a> (80.21)</td>
+        <td><a href="{% url 'player_detail' 'gianluigi-donnarumma' %}?season=2016-17">Gianluigi Donnarumma</a> (78.06)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2018 %}">2018</a></td>
+        <td><a href="{% url 'player_detail' 'lionel-messi' %}?season=2017-18">Lionel Messi</a> (90.38)</td>
+        <td><a href="{% url 'player_detail' 'paul-pogba' %}?season=2017-18">Paul Pogba</a> (76.59)</td>
+        <td><a href="{% url 'player_detail' 'shkodran-mustafi' %}?season=2017-18">Shkodran Mustafi</a> (79.69)</td>
+        <td><a href="{% url 'player_detail' 'ron-robert-zieler' %}?season=2017-18">Ron-Robert Zieler</a> (76.60)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2019 %}">2019</a></td>
+        <td><a href="{% url 'player_detail' 'lionel-messi' %}?season=2018-19">Lionel Messi</a> (91.15)</td>
+        <td><a href="{% url 'player_detail' 'thiago-alcantara' %}?season=2018-19">Thiago Alcântara</a> (80.86)</td>
+        <td><a href="{% url 'player_detail' 'joel-matip' %}?season=2018-19">Joël Matip</a> (81.60)</td>
+        <td><a href="{% url 'player_detail' 'walter-benitez' %}?season=2018-19">Walter Benítez</a> (80.24)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2020 %}">2020</a></td>
+        <td><a href="{% url 'player_detail' 'serge-gnabry' %}?season=2019-20">Serge Gnabry</a> (88.01)</td>
+        <td><a href="{% url 'player_detail' 'thiago-alcantara' %}?season=2019-20">Thiago Alcântara</a> (82.16)</td>
+        <td><a href="{% url 'player_detail' 'nordi-mukiele' %}?season=2019-20">Nordi Mukiele</a> (82.45)</td>
+        <td><a href="{% url 'player_detail' 'manuel-neuer' %}?season=2019-20">Manuel Neuer</a> (75.75)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2021 %}">2021</a></td>
+        <td><a href="{% url 'player_detail' 'lionel-messi' %}?season=2020-21">Lionel Messi</a> (89.99)</td>
+        <td><a href="{% url 'player_detail' 'juan-cuadrado' %}?season=2020-21">Juan Cuadrado</a> (77.18)</td>
+        <td><a href="{% url 'player_detail' 'liam-cooper' %}?season=2020-21">Liam Cooper</a> (83.74)</td>
+        <td><a href="{% url 'player_detail' 'keylor-navas' %}?season=2020-21">Keylor Navas</a> (79.96)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2022 %}">2022</a></td>
+        <td><a href="{% url 'player_detail' 'kylian-mbappe' %}?season=2021-22">Kylian Mbappé</a> (88.64)</td>
+        <td><a href="{% url 'player_detail' 'joshua-kimmich' %}?season=2021-22">Joshua Kimmich</a> (75.02)</td>
+        <td><a href="{% url 'player_detail' 'jose-luis-palomino' %}?season=2021-22">José Luis Palomino</a> (81.12)</td>
+        <td><a href="{% url 'player_detail' 'thibaut-courtois' %}?season=2021-22">Thibaut Courtois</a> (79.76)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2023 %}">2023</a></td>
+        <td><a href="{% url 'player_detail' 'lionel-messi' %}?season=2022-23">Lionel Messi</a> (87.37)</td>
+        <td><a href="{% url 'player_detail' 'joshua-kimmich' %}?season=2022-23">Joshua Kimmich</a> (75.80)</td>
+        <td><a href="{% url 'player_detail' 'lucas-martinez-quarta' %}?season=2022-23">Lucas Martínez Quarta</a> (81.30)</td>
+        <td><a href="{% url 'player_detail' 'thibaut-courtois' %}?season=2022-23">Thibaut Courtois</a> (75.68)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2024 %}">2024</a></td>
+        <td><a href="{% url 'player_detail' 'vinicius-junior' %}?season=2023-24">Vinícius Júnior</a> (84.11)</td>
+        <td><a href="{% url 'player_detail' 'exequiel-palacios' %}?season=2023-24">Exequiel Palacios</a> (74.87)</td>
+        <td><a href="{% url 'player_detail' 'mats-hummels' %}?season=2023-24">Mats Hummels</a> (84.07)</td>
+        <td><a href="{% url 'player_detail' 'michele-di-gregorio' %}?season=2023-24">Michele Di Gregorio</a> (79.17)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2025 %}">2025</a></td>
+        <td><a href="{% url 'player_detail' 'ousmane-dembele' %}?season=2024-25">Ousmane Dembélé</a> (86.94)</td>
+        <td><a href="{% url 'player_detail' 'joao-neves' %}?season=2024-25">João Neves</a> (78.75)</td>
+        <td><a href="{% url 'player_detail' 'maximilian-mittelstadt' %}?season=2024-25">Maximilian Mittelstädt</a> (78.33)</td>
+        <td><a href="{% url 'player_detail' 'vanja-milinkovic-savic' %}?season=2024-25">Vanja Milinković-Savić</a> (75.03)</td>
+      </tr>
+      <tr>
+        <td><a href="{% url 'awards_edition' 2026 %}">2026</a></td>
+        <td><a href="{% url 'player_detail' 'lamine-yamal' %}?season=2025-26">Lamine Yamal</a> (87.77)</td>
+        <td><a href="{% url 'player_detail' 'pedri' %}?season=2025-26">Pedri</a> (80.20)</td>
+        <td><a href="{% url 'player_detail' 'malang-sarr' %}?season=2025-26">Malang Sarr</a> (78.22)</td>
+        <td><a href="{% url 'player_detail' 'ivan-provedel' %}?season=2025-26">Ivan Provedel</a> (77.08)</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Two dynasties the vote missed</h2>
+<p><strong>Lionel Messi won six of eleven Attacker editions</strong> — 2016 (91.11), 2017 (89.20), 2018 (90.38), 2019 (91.15), 2021 (89.99), and 2023 (87.37). Voters gave the 2016 and 2017 Ballon d'Ors to Cristiano Ronaldo and the 2018 edition to Luka Modrić. Across those three seasons, Merit's per-90 attacking model didn't even have Messi in a close race: he won by +2.91 in 2016, +4.70 in 2017 (1.21 goals/90 against 1521.5 average opponent Elo), and +2.09 in 2018.</p>
+
+<p>The quieter dynasty belongs to <strong>Thiago Alcântara, who won four Midfielder titles in five years</strong> — 2016 (73.43), 2017 (77.74), 2019 (80.86), and 2020 (82.16). Because central midfielders rarely top highlight reels, Thiago never finished on a Ballon d'Or podium. Yet season after season, his blend of pass accuracy (88.7%–91.0%), key passes, and defensive anticipation (4.26 interceptions/90 in 2016/17 alone) cleared the field by 3.5 to 6.3 points.</p>
+
+<h2>The three biggest upsets against the consensus</h2>
+<p><strong>2024: The Rodri vs. Vinícius Júnior debate splits cleanly by role.</strong> In Attack, <a href="{% url 'player_detail' 'vinicius-junior' %}?season=2023-24">Vinícius Júnior</a> won decisively at 84.11 (+2.00 over Kylian Mbappé at 82.11 and Cole Palmer at 81.62), driven by 0.70 goals/90, 0.28 assists/90, 1522.2 average opponent Elo, and 5.58 trophy points from La Liga and the Champions League. In Midfield, Ballon d'Or winner <a href="{% url 'player_detail' 'rodri' %}?season=2023-24">Rodri</a> finished <strong>second</strong> (74.78) — edged by <strong>0.09 points</strong> by Bayer Leverkusen's <a href="{% url 'player_detail' 'exequiel-palacios' %}?season=2023-24">Exequiel Palacios</a> (74.87, 92.1% pass accuracy, 1.49 interceptions/90, unbeaten Bundesliga plus Copa América), with Jude Bellingham third at 74.41.</p>
+
+<p><strong>2022: Mbappé over Benzema.</strong> Karim Benzema owned the 2022 narrative, and his knockout Champions League run was unforgettable. Over the entire 2021/22 season, however, <a href="{% url 'player_detail' 'kylian-mbappe' %}?season=2021-22">Kylian Mbappé</a> posted 0.84 goals/90 and 0.52 assists/90 to score 88.64 — <strong>+4.94 points ahead of Benzema</strong> (83.70, #2) and Vinícius Júnior (83.69, #3). Meanwhile, <a href="{% url 'player_detail' 'thibaut-courtois' %}?season=2021-22">Thibaut Courtois</a> (79.76) beat Mike Maignan (73.12) by 6.64 points — the largest goalkeeper winning margin in the archive.</p>
+
+<p><strong>2020: The cancelled Ballon d'Or wouldn't have been a landslide.</strong> In the season most fans hand straight to Robert Lewandowski, <a href="{% url 'player_detail' 'serge-gnabry' %}?season=2019-20">Serge Gnabry</a> actually edged #1 Attacker (88.01) by 0.09 points over Messi (87.92), with Lewandowski third (87.21). That razor-thin 0.80-point spread across three players reflects how close per-90 efficiency was during Bayern's treble run — where Thiago (82.16, +4.69 over Kimmich) and Manuel Neuer (75.75) swept the other two positions.</p>
+
+<h2>The post-Messi era already arrived</h2>
+<p>In <a href="{% url 'awards_edition' 2025 %}">2025</a>, PSG swept the top two outfield awards: <a href="{% url 'player_detail' 'ousmane-dembele' %}?season=2024-25">Ousmane Dembélé</a> (86.94) held off Raphinha (85.69) and Michael Olise (83.71), while <a href="{% url 'player_detail' 'joao-neves' %}?season=2024-25">João Neves</a> (78.75) beat Luka Modrić (76.15) and Vitinha (74.71). One year later, <a href="{% url 'awards_edition' 2026 %}">2026</a> swung to Barcelona and Spain: <a href="{% url 'player_detail' 'lamine-yamal' %}?season=2025-26">Lamine Yamal</a> (87.77) edged Khvicha Kvaratskhelia (87.10) and Dembélé (85.85), while <a href="{% url 'player_detail' 'pedri' %}?season=2025-26">Pedri</a> ran away with Midfielder (80.20) by +5.40 points.</p>
+
+<h2>Where Merit's own model looks wrong</h2>
+<p>If an analytics project only shows you the results that flatter its thesis, close the tab. Merit has an obvious flaw right in the middle of that table: look at the Defender column.</p>
+
+<p><strong>Gabriel Paulista (2016), Shkodran Mustafi (2018), Liam Cooper (2021), José Luis Palomino (2022), and Malang Sarr (2026).</strong> None of those seasons happened by accident — each player legitimately ranked near the top of raw per-90 tackles, interceptions, and duel win rate. But scoring raw defensive volume without adjusting for team possession creates a systematic tilt: defenders on lower-possession or higher-duel teams face far more defensive events than center-backs protecting a 68%-possession side that stops danger before a tackle is ever needed.</p>
+
+<p>Removing votes eliminates PR and nostalgia. It does not magically invent perfect football metrics. Fixing the defender bias requires possession-adjusted defensive statistics — which is sitting openly on the <a href="{% url 'roadmap' %}">public roadmap</a> rather than patched with quiet manual tweaks.</p>
+{% endblock %}

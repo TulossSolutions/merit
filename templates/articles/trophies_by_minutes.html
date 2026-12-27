@@ -1,0 +1,98 @@
+{% extends 'articles/article_base.html' %}
+{% block article_body %}
+<p>Every May, award debates fall back on the same lazy shortcut: counting trophies as if every medal in a winning dressing room weighs the same. A goalkeeper who played 1,170 knockout minutes and a third-choice defender who never stepped onto the grass leave the stadium holding identical silverware. Voters routinely treat the second player as "proven" and punish a world-class player on a runner-up side.</p>
+
+<p>Starting with Formula v1.3, Merit treats trophies as <strong>participation, not squad-list membership</strong>. Across <strong>88 verified winning campaigns</strong> and <strong>27,779 immutable player-campaign contribution records</strong>, a title only counts in proportion to the minutes a player actually survived on the pitch, weighted by the round.</p>
+
+<h2>The exact rule</h2>
+<p>There are no hidden reputation bonuses and no bonus points for scoring in a final — goals and saves are already counted inside the 95% performance and availability blend. Trophy credit sits strictly inside the remaining <strong>5% achievement score</strong>:</p>
+<ul>
+  <li>Each completed Big-5 domestic league title is worth <strong>3 points</strong> before participation scaling.</li>
+  <li>The Champions League and seven supported major national-team tournaments (World Cup, Euros, Copa América, AFCON, Asian Cup, Gold Cup, Nations League) are worth <strong>5 points</strong>.</li>
+  <li>Earned points are capped at <strong>10 points</strong>, converting to a 0–100 achievement score.</li>
+  <li>Each winning match is weighted by stage: <strong>1.00</strong> league/group/qualifiers, <strong>1.10</strong> knockout playoff, <strong>1.15</strong> round of 16, <strong>1.30</strong> quarterfinal, <strong>1.50</strong> semifinal, and <strong>1.75</strong> final.</li>
+</ul>
+
+<p><code>participation = min(1, player_minutes / available_match_minutes)</code><br>
+<code>campaign_contribution = sum(participation × stage_weight) / sum(stage_weight)</code></p>
+
+<p>The denominator includes <em>every</em> match in the winning team's campaign — including games the player missed through injury, suspension, rotation, or because they hadn't transferred to the club yet. A registered player who never appears receives exactly zero.</p>
+
+<h2>What it looks like on real winning squads</h2>
+<p>Once you divide minutes by the entire winning campaign, the gap between the engine room and the bench becomes impossible to ignore:</p>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Winning campaign</th>
+        <th scope="col">Ironmen (top share)</th>
+        <th scope="col">Cameos / partial share</th>
+        <th scope="col">0% squadmates</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2024/25 Champions League<br><small>PSG · 17 matches · 29 players</small></td>
+        <td>Hakimi 98.9%, Pacho 98.9%, Vitinha 93.7%, João Neves 92.6% (4.63 pts), Dembélé 75.0% (3.75 pts)</td>
+        <td>Zaïre-Emery 34.2%, Kang-in Lee 26.0%, Gonçalo Ramos 13.0%</td>
+        <td>7</td>
+      </tr>
+      <tr>
+        <td>2023/24 Champions League<br><small>Real Madrid · 13 matches · 33 players</small></td>
+        <td>Valverde 90.2%, Rüdiger 87.6%, Vinícius Júnior 78.7% (3.93 pts)</td>
+        <td>Luka Modrić 32.0%, Kepa Arrizabalaga 25.6%</td>
+        <td>10</td>
+      </tr>
+      <tr>
+        <td>2023/24 Euro Championship<br><small>Spain · 7 matches · 26 players</small></td>
+        <td>Unai Simón 88.5%, Marc Cucurella 85.0%</td>
+        <td>Mikel Oyarzabal 28.3%, Pedri 25.2%</td>
+        <td>1</td>
+      </tr>
+      <tr>
+        <td>2023/24 Copa América<br><small>Argentina · 6 matches · 26 players</small></td>
+        <td>Emiliano Martínez 95.7%, Rodrigo de Paul 82.5%</td>
+        <td>Lautaro Martínez 34.4%, Exequiel Palacios 15.9% (0.79 pts)</td>
+        <td>2</td>
+      </tr>
+      <tr>
+        <td>2025/26 World Cup<br><small>Spain · 8 matches · 26 players</small></td>
+        <td>Marc Cucurella 100.0%, Pau Cubarsí 100.0%, Lamine Yamal 84.6% (4.23 pts)</td>
+        <td>Nico Williams 16.4%</td>
+        <td>4</td>
+      </tr>
+      <tr>
+        <td>2025/26 Champions League<br><small>PSG · 17 matches · 29 players</small></td>
+        <td>Willian Pacho 100.0%, Vitinha 98.8%</td>
+        <td>Lucas Hernández 15.6%</td>
+        <td>6</td>
+      </tr>
+      <tr>
+        <td>2025/26 Ligue 1<br><small>PSG · 34 matches · 37 players</small></td>
+        <td>Warren Zaïre-Emery 80.2%</td>
+        <td>Ousmane Dembélé 34.7%</td>
+        <td>9</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>The mid-season transfer stress test: Khvicha Kvaratskhelia</h2>
+<p>In 2024/25, <a href="{% url 'player_detail' 'khvicha-kvaratskhelia' %}?season=2024-25">Khvicha Kvaratskhelia</a> spent the first half of the campaign in Serie A with Napoli and moved mid-season to Paris Saint-Germain in Ligue 1. Both clubs won their domestic league. A naive "trophies won" column hands him two full league titles — double the credit of a player who carried one team for 38 matchdays.</p>
+
+<p>Merit's campaign denominator splits the season cleanly without special-case hacks: Kvaratskhelia earned <strong>34.7%</strong> of Napoli's Serie A title and <strong>30.1%</strong> of PSG's Ligue 1 title. Combined, his two half-seasons add up to roughly two-thirds of a single domestic league medal — which matches the reality of the pitch.</p>
+
+<h2>What a near-perfect trophy season actually looks like</h2>
+<p>Across the archive, hitting the 10-point cap is intentionally rare. The closest benchmarks come from relentless multi-competition availability:</p>
+<ul>
+  <li><strong><a href="{% url 'player_detail' 'joao-neves' %}?season=2024-25">João Neves</a> (2024/25): 8.61 earned points</strong> — 92.6% of PSG's Champions League (4.63), 60.7% of Ligue 1 (1.82), and 43.1% of Portugal's Nations League (2.16).</li>
+  <li><strong><a href="{% url 'player_detail' 'manuel-neuer' %}?season=2019-20">Manuel Neuer</a> (2019/20): 7.91 earned points</strong> — 100.0% of Bayern's Champions League (5.00) plus 97.1% of the Bundesliga (2.91).</li>
+  <li><strong><a href="{% url 'player_detail' 'thibaut-courtois' %}?season=2021-22">Thibaut Courtois</a> (2021/22): 7.84 earned points</strong> — 100.0% of Real Madrid's Champions League (5.00) plus 94.7% of La Liga (2.84).</li>
+</ul>
+
+<h2>The honest trade-off</h2>
+<p>Two caveats belong right next to those numbers. First, the 5% final weight, the 3- and 5-point title values, and the 10-point cap are transparent calibration choices, not universal laws of football. They are documented in the <a href="{% url 'methodology' %}">methodology</a> and pinned in checksummed policy JSON so anyone can inspect or challenge them.</p>
+
+<p>Second, a substitute who plays twenty minutes in a final and scores the winning goal — like Mikel Oyarzabal's 28.3% campaign share for Spain at Euro 2024 — receives only minutes-based credit inside the achievement bucket, amplified by the 1.75 final multiplier. That is deliberate: his goal already boosted his performance score inside the other 95%. Counting the goal twice would reward narrative instead of separating performance from participation.</p>
+{% endblock %}

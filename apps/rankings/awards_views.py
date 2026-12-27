@@ -128,6 +128,13 @@ def awards_index(request):
         else "Hall of Merit — No votes. Just performance."
     )
 
+    if year_param is not None and selected is not None:
+        canonical_url = request.build_absolute_uri(reverse("awards_edition", args=[selected["year"]]))
+        meta_robots = "noindex, follow"
+    else:
+        canonical_url = request.build_absolute_uri(reverse("awards_index"))
+        meta_robots = None
+
     return render(
         request,
         "awards/index.html",
@@ -137,6 +144,8 @@ def awards_index(request):
             "dynasties": dynasties,
             "position_nav": POSITION_NAV,
             "year_span": year_span,
+            "canonical_url": canonical_url,
+            "meta_robots": meta_robots,
             "page_title": page_title,
             "page_description": page_description,
             "social_image": _social_image(request, reverse("awards_og_image"), alt),
