@@ -79,23 +79,22 @@ def _draw_merit_crest(
     dark_color=PILLAR_DARK,
     gold_color=GOLD,
 ):
-    """Draw the 5-pillar Merit M emblem scaled to a square of `size` px."""
+    """Draw the Merit pediment-shield emblem scaled to a square of `size` px."""
     def pt(nx: float, ny: float):
         return (x + nx * size, y + ny * size)
 
-    # Outer left pillar
-    draw.polygon([pt(0.02, 0.06), pt(0.18, 0.19), pt(0.18, 0.94), pt(0.02, 0.94)], fill=dark_color)
-    # Inner left pillar
-    draw.polygon([pt(0.22, 0.25), pt(0.38, 0.37), pt(0.38, 0.94), pt(0.22, 0.94)], fill=dark_color)
-    # Center champagne-gold chevron pedestal
+    # Upper pediment bar & lower architrave bar
+    draw.polygon([pt(0.06, 0.06), pt(0.94, 0.06), pt(0.91, 0.15), pt(0.09, 0.15)], fill=dark_color)
+    draw.polygon([pt(0.13, 0.21), pt(0.87, 0.21), pt(0.85, 0.29), pt(0.15, 0.29)], fill=dark_color)
+    # 5 fluted columns descending into a pointed V-shield base
+    draw.polygon([pt(0.18, 0.36), pt(0.275, 0.36), pt(0.275, 0.816), pt(0.18, 0.76)], fill=dark_color)
+    draw.polygon([pt(0.316, 0.36), pt(0.411, 0.36), pt(0.411, 0.897), pt(0.316, 0.841)], fill=gold_color)
     draw.polygon(
-        [pt(0.42, 0.42), pt(0.50, 0.49), pt(0.58, 0.42), pt(0.58, 0.94), pt(0.42, 0.94)],
+        [pt(0.4525, 0.36), pt(0.5475, 0.36), pt(0.5475, 0.922), pt(0.50, 0.95), pt(0.4525, 0.922)],
         fill=gold_color,
     )
-    # Inner right pillar
-    draw.polygon([pt(0.62, 0.37), pt(0.78, 0.25), pt(0.78, 0.94), pt(0.62, 0.94)], fill=dark_color)
-    # Outer right pillar
-    draw.polygon([pt(0.82, 0.19), pt(0.98, 0.06), pt(0.98, 0.94), pt(0.82, 0.94)], fill=dark_color)
+    draw.polygon([pt(0.589, 0.36), pt(0.684, 0.36), pt(0.684, 0.841), pt(0.589, 0.897)], fill=gold_color)
+    draw.polygon([pt(0.725, 0.36), pt(0.82, 0.36), pt(0.82, 0.76), pt(0.725, 0.816)], fill=dark_color)
 
 
 def _new_canvas() -> tuple[Image.Image, ImageDraw.ImageDraw]:

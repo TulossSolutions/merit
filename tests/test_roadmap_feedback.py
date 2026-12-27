@@ -55,14 +55,22 @@ def test_original_twenty_items_order_and_completion_notes_preserved(client):
     seeds = import_module("apps.core.migrations.0002_seed_roadmap").ITEMS
     response = client.get("/roadmap/")
     soup = BeautifulSoup(response.content, "html.parser")
-    assert len(soup.select(".roadmap-item")) == 20
+    assert len(soup.select(".roadmap-item")) == 21
     assert response.content.count(b"list-disc") == 4
     for section in ["scoring", "coverage", "product", "infrastructure"]:
         titles = [row[1] for row in seeds if row[0] == section]
-        assert list(RoadmapItem.objects.filter(section=section).values_list("title", flat=True)) == titles
-    assert len(soup.select(".roadmap-item del")) == 3
-    assert "archive loading in progress" in soup.get_text()
-    assert len(soup.select(".roadmap-votes button")) == 40
+        actual = [
+            title
+            for title in RoadmapItem.objects.filter(section=section).values_list("title", flat=True)
+            if title != "Hall of Merit awards pages"
+        ]
+        assert actual == titles
+    assert len(soup.select(".roadmap-item del")) == 4
+    text = soup.get_text()
+    assert "archive loading in progress" in text
+    assert "Hall of Merit awards pages" in text
+    assert "award ceremony & honour-roll OG posters implemented" in text
+    assert len(soup.select(".roadmap-votes button")) == 42
     assert "no-store" in response.headers["Cache-Control"]
     assert "Cookie" in response.headers["Vary"]
     assert not RoadmapVote.objects.exists()
