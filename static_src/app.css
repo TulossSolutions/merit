@@ -155,7 +155,7 @@
   .award-stage { @apply relative overflow-hidden bg-ivory border border-gold-line px-5 py-8 md:px-10 md:py-12 mb-12; }
   .award-stage-compact { @apply py-7 md:py-10 mb-10; }
   .award-stage-empty { @apply text-center py-16 md:py-20; }
-  .award-watermark { @apply pointer-events-none select-none absolute left-1/2 top-4 -translate-x-1/2 font-black leading-none tracking-[-.05em]; font-size: clamp(6rem, 22vw, 15rem); color: rgba(198, 162, 82, 0.13); z-index: 0; }
+  .award-watermark { @apply pointer-events-none select-none absolute left-1/2 top-2 -translate-x-1/2 leading-none tracking-[-.03em]; font-family: "Didot", "Bodoni MT", "Bodoni 72", Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(6.5rem, 23vw, 15.5rem); color: rgba(198, 162, 82, 0.16); z-index: 0; }
   .award-stage-head { @apply relative z-10 text-center max-w-2xl mx-auto; }
   .award-hero-title { @apply text-[clamp(2.25rem,5vw,3.75rem)] font-black tracking-[-.045em] leading-[.96] text-ink; }
   .award-hero-deck { @apply mt-4 text-sm md:text-base text-muted leading-6; }
@@ -166,7 +166,7 @@
 
   .award-grid { @apply relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5 mt-9; }
   .award-card { @apply relative overflow-hidden flex flex-col items-center text-center bg-white border border-gold-line border-t-[4px] border-t-accent px-5 pt-7 pb-5 transition-colors; box-shadow: 0 10px 28px -18px rgba(17, 19, 24, 0.18); }
-  .award-card-crest { @apply pointer-events-none absolute right-3 top-3 w-7 h-7 text-line/80; }
+  .award-card-crest { @apply pointer-events-none absolute right-3.5 top-3.5 w-7 h-7; color: #eae4d7; }
 
   .award-medallion { @apply relative shrink-0 inline-grid place-items-center rounded-full bg-gold-soft border-2 border-accent overflow-hidden; }
   .award-medallion img { @apply w-full h-full object-cover object-top; }

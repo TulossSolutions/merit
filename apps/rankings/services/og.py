@@ -60,6 +60,22 @@ def _load_font(size: int, *, bold: bool = False):
         return ImageFont.load_default()
 
 
+def _load_serif_font(size: int):
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        "C:/Windows/Fonts/BOD_R.TTF",
+        "C:/Windows/Fonts/georgia.ttf",
+    ):
+        path = Path(candidate)
+        if path.exists():
+            try:
+                return ImageFont.truetype(str(path), size=size)
+            except OSError:
+                continue
+    return _load_font(size, bold=False)
+
+
 def _fit_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> str:
     value = (text or "").strip()
     if draw.textlength(value, font=font) <= max_width:
@@ -156,7 +172,7 @@ def render_edition_og(edition: dict) -> bytes:
     formula_version = edition.get("formula_version", "")
 
     # Monumental ghosted year watermark aligned cleanly in upper-right header band
-    ghost_font = _load_font(156, bold=True)
+    ghost_font = _load_serif_font(168)
     ghost_text = str(year)
     gw = draw.textlength(ghost_text, font=ghost_font)
     draw.text((WIDTH - 56 - gw, 10), ghost_text, fill=GHOST_GOLD, font=ghost_font)
@@ -199,7 +215,7 @@ def render_edition_og(edition: dict) -> bytes:
         # Card container with champagne-gold top rule
         draw.rectangle([(left, card_top), (right, card_bottom)], fill=WHITE, outline=GOLD_LINE, width=1)
         draw.rectangle([(left, card_top), (right, card_top + 6)], fill=GOLD)
-        _draw_merit_crest(draw, right - 40, card_top + 18, 22, dark_color="#EFECE4", gold_color="#E8DEC7")
+        _draw_merit_crest(draw, right - 40, card_top + 18, 22, dark_color="#ECE6DA", gold_color="#ECE6DA")
 
         # Monogram medallion ring
         r = 32
@@ -285,7 +301,7 @@ def render_position_og(roll: dict) -> bytes:
         lx, ly, rx, ry = 56, 200, 500, 520
         draw.rectangle([(lx, ly), (rx, ry)], fill=WHITE, outline=GOLD_LINE, width=1)
         draw.rectangle([(lx, ly), (rx, ly + 6)], fill=GOLD)
-        _draw_merit_crest(draw, rx - 52, ly + 22, 30, dark_color="#EFECE4", gold_color="#E8DEC7")
+        _draw_merit_crest(draw, rx - 52, ly + 22, 30, dark_color="#ECE6DA", gold_color="#ECE6DA")
 
         badge_font = _load_font(14, bold=True)
         name_font = _load_font(34, bold=True)
