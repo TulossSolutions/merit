@@ -83,8 +83,10 @@ def test_home_shows_ranking_movement_next_to_score(pipeline):
     assert b'images/merit_logo_favicon.png' in content
     assert b'dist/app.css?v=merit-20261227-awards' in content
     nav = content.split(b'<nav aria-label="Main navigation">', 1)[1].split(b'</nav>', 1)[0]
-    assert all(label not in nav for label in (b"Attackers", b"Midfielders", b"Defenders", b"Goalkeepers"))
-    assert all(label in nav for label in (b"Compare", b"Methodology", b"Roadmap", b"Manifesto"))
+    assert all(label not in nav for label in (b"Attackers", b"Midfielders", b"Defenders", b"Goalkeepers", b"Roadmap", b"Manifesto"))
+    assert all(label in nav for label in (b"Ranking", b"Awards", b"Compare", b"Articles", b"Methodology"))
+    footer = content.split(b'<footer class="footer">', 1)[1].split(b'</footer>', 1)[0]
+    assert all(label in footer for label in (b"Roadmap", b"Manifesto"))
     assert b"No votes. Just performance." in content
     assert b'Discover Merit&#x27;s 2026/27 football leaders by position.' in content
     assert "Merit — No votes. Just performance.".encode() in content

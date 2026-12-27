@@ -27,6 +27,10 @@
       <strong>MERIT</strong>
       <span>No votes. Just performance.</span>
     </div>
+    <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-4 font-semibold">
+      <a class="no-underline text-muted hover:text-ink" href="{% url 'roadmap' %}"{% if request.resolver_match and request.resolver_match.url_name == "roadmap" %} aria-current="page"{% endif %}>Roadmap</a>
+      <a class="no-underline text-muted hover:text-ink" href="{% url 'manifesto' %}"{% if request.resolver_match and request.resolver_match.url_name == "manifesto" %} aria-current="page"{% endif %}>Manifesto</a>
+    </nav>
     <p>Explicit inputs. Consistent rules. Reproducible results.</p>
   </footer>
   {% block extra_scripts %}{% endblock %}
