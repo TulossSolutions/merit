@@ -3,10 +3,10 @@ import json
 import re
 from decimal import Decimal, InvalidOperation
 
-VALID_AGGREGATIONS={"COUNT_PER90","RATE","NEGATIVE_COUNT_PER90","DERIVED_RATE","SIGNED_PER90"}
+VALID_AGGREGATIONS={"COUNT_PER90","RATE","NEGATIVE_COUNT_PER90","DERIVED_RATE","DERIVED_MEAN","SIGNED_PER90"}
 VALID_DIRECTIONS={"positive","negative"}
 VALID_SCORING_METHODS={"percentile","blended_z_percentile"}
-KNOWN_METRICS={"goals_per90","assists_per90","shots_on_target_per90","key_passes_per90","successful_dribbles_per90","duel_win_rate","goal_conversion_rate","accurate_passes_per90","pass_accuracy","interceptions_per90","tackles_per90","tackles_won_per90","aerial_duel_win_rate","clearances_per90","recoveries_per90","errors_leading_to_goal_per90","save_percentage","saves_per90","clean_sheet_rate","goals_conceded_per90","penalties_saved_per90","long_pass_accuracy","accurate_long_passes_per90","expected_goals_per90","expected_assists_per90","goals_minus_xg_per90","total_progression_per90","goals_prevented_per90","penalty_save_rate","blocks_per90","challenges_lost_per90","disciplinary_cards_per90"}
+KNOWN_METRICS={"goals_per90","assists_per90","shots_on_target_per90","key_passes_per90","successful_dribbles_per90","duel_win_rate","goal_conversion_rate","accurate_passes_per90","pass_accuracy","interceptions_per90","tackles_per90","tackles_won_per90","aerial_duel_win_rate","clearances_per90","recoveries_per90","errors_leading_to_goal_per90","save_percentage","saves_per90","clean_sheet_rate","goals_conceded_per90","penalties_saved_per90","long_pass_accuracy","accurate_long_passes_per90","expected_goals_per90","expected_assists_per90","goals_minus_xg_per90","total_progression_per90","goals_prevented_per90","penalty_save_rate","blocks_per90","challenges_lost_per90","disciplinary_cards_per90","team_goals_conceded_per_match","goal_involvements_per90","chances_created_per90"}
 SEMVER=re.compile(r"^\d+\.\d+$")
 
 def _finite_decimal(value,label):
@@ -32,6 +32,9 @@ def validate_formula(config):
     if not SEMVER.match(config.get("version","")): raise ValueError("Formula version must use major.minor format")
     if set(config.get("positions",{})) != {"GK","DEF","MID","FWD"}: raise ValueError("Formula requires exactly GK, DEF, MID and FWD")
     if not 0 <= Decimal(str(config.get("coverage_threshold"))) <= 1: raise ValueError("Invalid coverage threshold")
+    if "min_domestic_league_coverage" in config:
+        mdlc=_finite_decimal(config["min_domestic_league_coverage"],"min_domestic_league_coverage")
+        if not 0 <= mdlc <= 1: raise ValueError("min_domestic_league_coverage must lie in [0, 1]")
     if abs(Decimal(str(config["performance_weight"]))+Decimal(str(config["availability_weight"]))-1)>Decimal("1e-9"): raise ValueError("Final weights must sum to 1")
     scoring_method=config.get("scoring_method","percentile")
     if scoring_method not in VALID_SCORING_METHODS:
@@ -68,6 +71,16 @@ def validate_formula(config):
             raise ValueError("context_overrides requires max_factor and stage_weights")
         if _finite_decimal(co["max_factor"],"context_overrides.max_factor") < 1:
             raise ValueError("context_overrides.max_factor must be >= 1")
+        if "opponent_elo_divisor" in co and _finite_decimal(co["opponent_elo_divisor"],"context_overrides.opponent_elo_divisor") <= 0:
+            raise ValueError("context_overrides.opponent_elo_divisor must be positive")
+        if "opponent_elo_min" in co:
+            elo_min=_finite_decimal(co["opponent_elo_min"],"context_overrides.opponent_elo_min")
+            if elo_min <= 0:
+                raise ValueError("context_overrides.opponent_elo_min must be positive")
+            if "opponent_elo_max" in co and _finite_decimal(co["opponent_elo_max"],"context_overrides.opponent_elo_max") < elo_min:
+                raise ValueError("context_overrides.opponent_elo_max must be >= opponent_elo_min")
+        elif "opponent_elo_max" in co and _finite_decimal(co["opponent_elo_max"],"context_overrides.opponent_elo_max") <= 0:
+            raise ValueError("context_overrides.opponent_elo_max must be positive")
         for st_key,st_val in co["stage_weights"].items():
             if not isinstance(st_key,str) or _finite_decimal(st_val,f"context_overrides.stage_weights.{st_key}") <= 0:
                 raise ValueError(f"Invalid context_overrides stage weight: {st_key}")
@@ -81,5 +94,8 @@ def validate_formula(config):
                 raise ValueError(f"context_adjust is forbidden on {metric['aggregation']} metric {metric.get('key')} in {position}")
             if "tracked_minutes_denominator" in metric and not isinstance(metric["tracked_minutes_denominator"],bool):
                 raise ValueError(f"tracked_minutes_denominator must be a boolean for {metric.get('key')} in {position}")
+            for flag in ("stage_weighted","opponent_adjust_inverse","include_zero_denominator_as_prior"):
+                if flag in metric and not isinstance(metric[flag],bool):
+                    raise ValueError(f"{flag} must be a boolean for {metric.get('key')} in {position}")
         if abs(total-1)>Decimal("1e-9"): raise ValueError(f"Weights for {position} sum to {total}")
     return hashlib.sha256(canonical_bytes(config)).hexdigest()

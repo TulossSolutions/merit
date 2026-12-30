@@ -7,10 +7,25 @@ from .campaigns import campaign_contribution, record_campaign_contribution, prep
 
 def validate_achievement_config(config):
     if config is None: return
-    if not isinstance(config,dict) or set(config)!={"enabled","weight","points_cap","policy_versions"}:
+    required={"enabled","weight","points_cap","policy_versions"}
+    allowed=required|{"title_points_overrides"}
+    if not isinstance(config,dict) or not required.issubset(config) or not set(config).issubset(allowed):
         raise ValidationError("Achievements require enabled, weight, points_cap and policy_versions.")
     if not isinstance(config["enabled"],bool) or not isinstance(config["policy_versions"],dict):
         raise ValidationError("Invalid achievement enable flag or policy mapping.")
+    if "title_points_overrides" in config:
+        t_overrides=config["title_points_overrides"]
+        if not isinstance(t_overrides,dict):
+            raise ValidationError("title_points_overrides must be a mapping.")
+        for key,val in t_overrides.items():
+            if not isinstance(key,str) or ":" not in key or isinstance(val,bool):
+                raise ValidationError(f"Invalid title_points_overrides entry: {key}")
+            try:
+                dec=Decimal(str(val))
+            except (InvalidOperation,ValueError,TypeError):
+                raise ValidationError(f"Invalid title_points_overrides value for {key}.") from None
+            if not dec.is_finite() or dec<=0:
+                raise ValidationError(f"title_points_overrides value for {key} must be positive.")
     try:
         weight=Decimal(str(config["weight"]))
         cap=Decimal(str(config["points_cap"])) if config["points_cap"] is not None else None
@@ -83,7 +98,9 @@ def season_achievement(player,season,as_of,config,prepared=None):
         record=record_campaign_contribution(campaign,player,as_of,data)
         if record.contribution is None: raise ValidationError(f"Incomplete achievement evidence: {record.reason}")
         competition=campaign.edition.competition
-        title_points=Decimal(str(campaign.policy.config["title_points"]))
+        comp_key=f"{competition.provider}:{competition.provider_id}"
+        t_overrides=config.get("title_points_overrides") or {}
+        title_points=Decimal(str(t_overrides[comp_key])) if comp_key in t_overrides else Decimal(str(campaign.policy.config["title_points"]))
         earned=title_points*record.contribution
         points+=earned
         details.append({"campaign":campaign.pk,"competition":competition.name,"team":campaign.winner.name,

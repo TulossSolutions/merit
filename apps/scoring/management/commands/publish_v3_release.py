@@ -126,7 +126,7 @@ class Command(BaseCommand):
         parser.add_argument("--apply", action="store_true", help="Execute DB writes and publish additive formula snapshots.")
         parser.add_argument("--seasons", nargs="*", help="Optional subset of season slugs (default: all published seasons).")
         parser.add_argument("--skip-backfill", action="store_true", help="Skip backfilling 2026/27 Bzzoiro metrics.")
-        parser.add_argument("--formula-version", default="3.1", help="Formula version to publish (default: 3.1).")
+        parser.add_argument("--formula-version", default="4.0", help="Formula version to publish (default: 4.0).")
 
     def handle(self, *args, **options):
         version = str(options["formula_version"]).strip()

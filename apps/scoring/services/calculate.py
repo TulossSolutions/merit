@@ -3,7 +3,7 @@ from decimal import Decimal
 import logging
 import math
 from django.db import transaction
-from apps.ingestion.services.positions import PROFILE_SOURCES, REVIEWED_PROFILE_SOURCES, award_positions
+from apps.ingestion.services.positions import CONSENSUS_PROFILE_SOURCES, PROFILE_SOURCES, REVIEWED_PROFILE_SOURCES, award_positions
 from apps.football.models import Competition, PlayerFixture, Position
 from apps.scoring.models import PlayerSeasonScore
 from .achievements import prepare_season_achievements,season_achievement
@@ -12,6 +12,17 @@ from .minutes import competition_minutes
 from apps.football.award_periods import fixtures_for_award_period
 
 logger=logging.getLogger(__name__)
+SYNTHETIC_SOURCES={
+    "goal_involvements":("goals","assists"),
+    "chances_created":("assists","key_passes"),
+}
+
+class _SyntheticMetric:
+    __slots__=("value","numerator","denominator")
+    def __init__(self,value):
+        self.value=value
+        self.numerator=None
+        self.denominator=None
 
 def average_percentiles(values):
     ordered=sorted(values.items(),key=lambda x:(x[1],x[0])); result={}; i=0; n=len(ordered)
@@ -23,23 +34,38 @@ def average_percentiles(values):
         i=j+1
     return result
 
+def _stage_weight(row, context_overrides):
+    if not context_overrides:
+        return Decimal("1")
+    comp=row.fixture.competition_season.competition
+    sw=context_overrides["stage_weights"]
+    if comp.competition_type==Competition.Type.DOMESTIC_LEAGUE and comp.participant_type!=Competition.Participants.NATIONAL:
+        return Decimal("1")
+    st=(row.fixture.stage_name or row.fixture.round_name or "").lower()
+    if "prelim" in st or "qualif" in st: return Decimal(str(sw.get("group","1.05")))
+    if "3rd" in st or "third" in st: return Decimal(str(sw.get("third_place","1.12")))
+    if "final" in st and not any(k in st for k in ("semi","quarter","8th","16")): return Decimal(str(sw["final"]))
+    if "semi" in st: return Decimal(str(sw["semi"]))
+    if "quarter" in st: return Decimal(str(sw["quarter"]))
+    if any(k in st for k in ("round of 16","last 16","8th","round-of-16")): return Decimal(str(sw["r16"]))
+    if "playoff" in st or "play-off" in st: return Decimal(str(sw["playoff"]))
+    return Decimal(str(sw["group"]))
+
+def _opp_elo_factor(row, context_overrides):
+    if row.opponent_elo_before is None:
+        return Decimal("1")
+    if context_overrides and "opponent_elo_divisor" in context_overrides:
+        div=Decimal(str(context_overrides["opponent_elo_divisor"]))
+        lo=Decimal(str(context_overrides.get("opponent_elo_min","0.90")))
+        hi=Decimal(str(context_overrides.get("opponent_elo_max","1.10")))
+        return clamp(Decimal("1")+(Decimal(str(row.opponent_elo_before))-Decimal("1500"))/div,lo,hi)
+    return opponent_factor(row.opponent_elo_before)
+
 def _f3_context_factor(row, context_overrides):
     if context_overrides and row.opponent_elo_before is not None:
-        comp=row.fixture.competition_season.competition
-        sw=context_overrides["stage_weights"]
-        if comp.competition_type==Competition.Type.DOMESTIC_LEAGUE and comp.participant_type!=Competition.Participants.NATIONAL:
-            cw=Decimal("1")
-        else:
-            st=(row.fixture.stage_name or row.fixture.round_name or "").lower()
-            if "prelim" in st or "qualif" in st: cw=Decimal(str(sw.get("group","1.05")))
-            elif "3rd" in st or "third" in st: cw=Decimal(str(sw.get("third_place","1.12")))
-            elif "final" in st and not any(k in st for k in ("semi","quarter","8th","16")): cw=Decimal(str(sw["final"]))
-            elif "semi" in st: cw=Decimal(str(sw["semi"]))
-            elif "quarter" in st: cw=Decimal(str(sw["quarter"]))
-            elif any(k in st for k in ("round of 16","last 16","8th","round-of-16")): cw=Decimal(str(sw["r16"]))
-            elif "playoff" in st or "play-off" in st: cw=Decimal(str(sw["playoff"]))
-            else: cw=Decimal(str(sw["group"]))
-        return clamp(opponent_factor(row.opponent_elo_before)*(row.league_factor or Decimal("1"))*cw,"0.85",str(context_overrides["max_factor"]))
+        opp=_opp_elo_factor(row,context_overrides)
+        cw=_stage_weight(row,context_overrides)
+        return clamp(opp*(row.league_factor or Decimal("1"))*cw,"0.85",str(context_overrides["max_factor"]))
     return row.context_factor or Decimal("1")
 
 def _blended_z_percentiles(values, direction="positive", z_span=Decimal("4"), z_blend=Decimal("0.5")):
@@ -72,13 +98,48 @@ def _piecewise_availability(minutes, curve, progress):
     return min(Decimal("100"),ts+(mins-t1)/(t2-t1)*(Decimal("100")-ts))
 
 def _aggregate_components(rows, metric, source_key, award_position=None, context_overrides=None, metrics_by_pf=None):
-    if metric["aggregation"]=="DERIVED_RATE" and source_key=="clean_sheet":
-        eligible=[r for r in rows if (award_position==Position.GK or (award_position is None and r.position==Position.GK)) and r.minutes>=60]
+    agg=metric["aggregation"]
+    if agg=="DERIVED_RATE" and source_key=="clean_sheet":
+        eligible=[
+            r for r in rows
+            if (award_position in (Position.GK,Position.DEF) or (award_position is None and r.position in (Position.GK,Position.DEF)))
+            and r.minutes>=60
+            and r.fixture.home_score is not None and r.fixture.away_score is not None
+        ]
         if not eligible: return None
-        clean=sum(1 for r in eligible if (r.team_id==r.fixture.home_team_id and r.fixture.away_score==0) or (r.team_id==r.fixture.away_team_id and r.fixture.home_score==0))
-        return ("RATE", Decimal(clean), Decimal(len(eligible)))
+        use_sw=bool(metric.get("stage_weighted"))
+        num=Decimal("0"); den=Decimal("0")
+        for r in eligible:
+            sw=_stage_weight(r,context_overrides) if use_sw else Decimal("1")
+            if (r.team_id==r.fixture.home_team_id and r.fixture.away_score==0) or (r.team_id==r.fixture.away_team_id and r.fixture.home_score==0):
+                num+=sw
+            den+=sw
+        return ("RATE", num, den)
+    if agg=="DERIVED_MEAN" and source_key=="team_gc":
+        eligible=[
+            r for r in rows
+            if r.minutes>=60 and r.fixture.home_score is not None and r.fixture.away_score is not None
+        ]
+        if not eligible: return None
+        use_sw=bool(metric.get("stage_weighted"))
+        use_opp=bool(metric.get("opponent_adjust_inverse"))
+        num=Decimal("0"); den=Decimal("0")
+        for r in eligible:
+            sw=_stage_weight(r,context_overrides) if use_sw else Decimal("1")
+            opp=_opp_elo_factor(r,context_overrides) if use_opp else Decimal("1")
+            conceded=r.fixture.away_score if r.team_id==r.fixture.home_team_id else r.fixture.home_score
+            num+=Decimal(conceded)/opp*sw
+            den+=sw
+        return ("RATE", num, den)
     available=[]
-    if metrics_by_pf is not None:
+    if source_key in SYNTHETIC_SOURCES:
+        parts=SYNTHETIC_SOURCES[source_key]
+        for row in rows:
+            rmap=metrics_by_pf.get(row.pk,{}) if metrics_by_pf is not None else {m.metric_key:m for m in row.metrics.all() if m.is_available}
+            found=[rmap[k] for k in parts if k in rmap]
+            if found:
+                available.append((row,_SyntheticMetric(sum((m.value or Decimal("0") for m in found),Decimal("0")))))
+    elif metrics_by_pf is not None:
         for row in rows:
             item=metrics_by_pf.get(row.pk,{}).get(source_key)
             if item: available.append((row,item))
@@ -87,19 +148,34 @@ def _aggregate_components(rows, metric, source_key, award_position=None, context
             item=next((m for m in row.metrics.all() if m.metric_key==source_key and m.is_available),None)
             if item: available.append((row,item))
     if not available: return None
-    agg=metric["aggregation"]
+    use_sw=bool(metric.get("stage_weighted"))
     if agg=="RATE":
-        numerator=sum((m.numerator for _,m in available if m.numerator is not None),Decimal("0"))
-        denominator=sum((m.denominator for _,m in available if m.denominator is not None),Decimal("0"))
+        numerator=Decimal("0"); denominator=Decimal("0")
+        for r,m in available:
+            sw=_stage_weight(r,context_overrides) if use_sw else Decimal("1")
+            if m.numerator is not None: numerator+=m.numerator*sw
+            if m.denominator is not None: denominator+=m.denominator*sw
         return ("RATE", numerator, denominator)
     if metric.get("tracked_minutes_denominator"):
-        denom_minutes=sum(r.minutes for r,_ in available)
+        denom_minutes=sum((Decimal(r.minutes)*(_stage_weight(r,context_overrides) if use_sw else Decimal("1")) for r,_ in available),Decimal("0"))
     else:
-        denom_minutes=sum(r.minutes for r in rows)
+        denom_minutes=sum((Decimal(r.minutes)*(_stage_weight(r,context_overrides) if use_sw else Decimal("1")) for r in rows),Decimal("0"))
     if not denom_minutes: return None
     use_ctx=bool(metric.get("context_adjust") and agg=="COUNT_PER90")
-    total=sum(((m.value or Decimal("0"))*(_f3_context_factor(r,context_overrides) if use_ctx else Decimal("1")) for r,m in available),Decimal("0"))
-    return ("COUNT", total, Decimal(denom_minutes))
+    use_opp_inv=bool(metric.get("opponent_adjust_inverse") and agg=="NEGATIVE_COUNT_PER90")
+    total=Decimal("0")
+    for r,m in available:
+        val=m.value or Decimal("0")
+        if use_ctx:
+            total+=val*_f3_context_factor(r,context_overrides)
+        elif use_opp_inv:
+            sw=_stage_weight(r,context_overrides) if use_sw else Decimal("1")
+            total+=val/_opp_elo_factor(r,context_overrides)*sw
+        elif use_sw:
+            total+=val*_stage_weight(r,context_overrides)
+        else:
+            total+=val
+    return ("COUNT", total, denom_minutes)
 
 def _aggregate(rows,metric,award_position=None):
     key=metric["source"]; available=[]; minutes=sum(r.minutes for r in rows)
@@ -119,7 +195,7 @@ def _aggregate(rows,metric,award_position=None):
     total=sum(((m.value or Decimal("0"))*(r.context_factor or Decimal("1")) if metric.get("context_adjust") and agg=="COUNT_PER90" else (m.value or Decimal("0")) for r,m in available),Decimal("0"))
     return total/Decimal(minutes)*Decimal("90")
 
-def _compute_blended_position_scores(position, player_rows, formula, season, as_of, profile_based, profiles, prepared_achievements):
+def _compute_blended_position_scores(position, player_rows, formula, season, as_of, profile_based, profiles, prepared_achievements, dom_league_ratio=None):
     configs=formula.config
     progress=season.progress(as_of.date())
     metrics_cfg=configs["positions"][position]["metrics"]
@@ -127,6 +203,8 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
     cohort_min=max(180,round(int(configs.get("cohort_min_minutes",450))*progress))
     cohort=[pid for pid,items in player_rows.items() if sum(x.minutes for x in items)>=cohort_min]
     threshold=Decimal(str(configs["coverage_threshold"]))
+    min_dom_cov=Decimal(str(configs["min_domestic_league_coverage"])) if "min_domestic_league_coverage" in configs else None
+    use_dom_gate=(min_dom_cov is not None and bool(dom_league_ratio))
     context_overrides=configs.get("context_overrides")
     shrinkage=configs.get("shrinkage") or {"count_minutes":450,"rate_prior":20,"clean_sheet_prior":10,"penalty_prior":4}
     z_blend=Decimal(str(configs.get("z_blend","0.5")))
@@ -149,11 +227,13 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
         key=metric["key"]; primary=metric["source"]; preferred=metric.get("preferred_source")
         chosen=primary
         if preferred:
-            pref_comp={pid:_aggregate_components(player_rows[pid],metric,preferred,position if profile_based else None,context_overrides,metrics_by_pf=metrics_by_pf) for pid in pop180}
-            pref_nonnull=sum(1 for pid in pop180 if pref_comp[pid] is not None and (pref_comp[pid][0]!="RATE" or pref_comp[pid][2]>0))
-            pref_cov=(Decimal(pref_nonnull)/Decimal(len(pop180))) if pop180 else Decimal("0")
-            if pref_cov>=threshold:
-                chosen=preferred
+            pref_dom_ok=(not use_dom_gate) or (dom_league_ratio.get(preferred,Decimal("0"))>=min_dom_cov)
+            if pref_dom_ok:
+                pref_comp={pid:_aggregate_components(player_rows[pid],metric,preferred,position if profile_based else None,context_overrides,metrics_by_pf=metrics_by_pf) for pid in pop180}
+                pref_nonnull=sum(1 for pid in pop180 if pref_comp[pid] is not None and (pref_comp[pid][0]!="RATE" or pref_comp[pid][2]>0))
+                pref_cov=(Decimal(pref_nonnull)/Decimal(len(pop180))) if pop180 else Decimal("0")
+                if pref_cov>=threshold:
+                    chosen=preferred
         source_used[key]=chosen
         for pid,items in player_rows.items():
             comp=_aggregate_components(items,metric,chosen,position if profile_based else None,context_overrides,metrics_by_pf=metrics_by_pf)
@@ -170,12 +250,16 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
             any_tracked=sum(1 for pid in pop180 if components[pid][key] is not None)
             if pop180 and (Decimal(any_tracked)/Decimal(len(pop180)))>=threshold:
                 is_act=True
+        if is_act and use_dom_gate and metric["aggregation"] not in ("DERIVED_RATE","DERIVED_MEAN"):
+            if dom_league_ratio.get(chosen,Decimal("0"))<min_dom_cov:
+                is_act=False
         if is_act and metric["aggregation"] in ("COUNT_PER90","NEGATIVE_COUNT_PER90") and not metric.get("tracked_minutes_denominator"):
+            use_sw_fill=bool(metric.get("stage_weighted"))
             for pid,items in player_rows.items():
                 if components[pid][key] is None:
-                    minutes=sum(x.minutes for x in items)
-                    if minutes>0:
-                        components[pid][key]=("COUNT", Decimal("0"), Decimal(minutes))
+                    denom_m=sum((Decimal(x.minutes)*(_stage_weight(x,context_overrides) if use_sw_fill else Decimal("1")) for x in items),Decimal("0"))
+                    if denom_m>0:
+                        components[pid][key]=("COUNT", Decimal("0"), denom_m)
                         raw_display[pid][key]=Decimal("0")
         active[key]=is_act
         coverage[key]={"coverage":float(cov),"active":is_act,"source_used":chosen}
@@ -188,7 +272,7 @@ def _compute_blended_position_scores(position, player_rows, formula, season, as_
             cohort_scores[key]={}
             continue
         agg=metric["aggregation"]
-        if agg=="DERIVED_RATE" and source_used[key]=="clean_sheet":
+        if agg in ("DERIVED_RATE","DERIVED_MEAN") and source_used[key] in ("clean_sheet","team_gc"):
             sn=sum((components[pid][key][1] for pid in cohort if components[pid][key] is not None and components[pid][key][2]>0),Decimal("0"))
             sd=sum((components[pid][key][2] for pid in cohort if components[pid][key] is not None and components[pid][key][2]>0),Decimal("0"))
             prior=(sn/sd) if sd>0 else Decimal("0")
@@ -282,7 +366,27 @@ def recompute_scores(season,formula,as_of):
     if profile_based:
         profiles=award_positions({row.player_id for row in rows},
             reviewed=formula.config["position_source"] in REVIEWED_PROFILE_SOURCES,
-            overrides=formula.config.get("position_overrides"))
+            overrides=formula.config.get("position_overrides"),
+            consensus=formula.config["position_source"] in CONSENSUS_PROFILE_SOURCES)
+    dom_league_ratio={}
+    if "min_domestic_league_coverage" in formula.config:
+        dom_pf_counts=defaultdict(int)
+        dom_metric_counts=defaultdict(lambda: defaultdict(int))
+        for row in rows:
+            comp=row.fixture.competition_season.competition
+            if comp.competition_type==Competition.Type.DOMESTIC_LEAGUE and comp.participant_type==Competition.Participants.CLUB:
+                dom_pf_counts[comp.pk]+=1
+                for m in row.metrics.all():
+                    if m.is_available:
+                        dom_metric_counts[comp.pk][m.metric_key]+=1
+        total_dom=len(dom_pf_counts)
+        if total_dom>0:
+            all_keys=set().union(*(d.keys() for d in dom_metric_counts.values())) if dom_metric_counts else set()
+            for mk in all_keys:
+                ok=sum(1 for cid,tot in dom_pf_counts.items() if tot>0 and (Decimal(dom_metric_counts[cid].get(mk,0))/Decimal(tot))>=Decimal("0.01"))
+                dom_league_ratio[mk]=Decimal(ok)/Decimal(total_dom)
+            dom_league_ratio["goal_involvements"]=dom_league_ratio.get("goals",Decimal("0"))
+            dom_league_ratio["chances_created"]=max(dom_league_ratio.get("key_passes",Decimal("0")),dom_league_ratio.get("assists",Decimal("0")))
     grouped=defaultdict(list)
     for row in rows:
         position=profiles[row.player_id]["position"] if profile_based else row.position
@@ -300,7 +404,7 @@ def recompute_scores(season,formula,as_of):
     for position in (Position.GK,Position.DEF,Position.MID,Position.FWD):
         player_rows={pid:items for (pos,pid),items in grouped.items() if pos==position}
         if use_blended:
-            output.extend(_compute_blended_position_scores(position,player_rows,formula,season,as_of,profile_based,profiles,prepared_achievements))
+            output.extend(_compute_blended_position_scores(position,player_rows,formula,season,as_of,profile_based,profiles,prepared_achievements,dom_league_ratio=dom_league_ratio))
             continue
         aggregate={pid:{} for pid in player_rows}
         for pid,items in player_rows.items():
