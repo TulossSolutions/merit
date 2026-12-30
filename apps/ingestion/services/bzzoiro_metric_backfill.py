@@ -539,7 +539,7 @@ def run_backfill(provider, seasons, *, stdout=None):
                             "historical_metric_lineups",
                             eid,
                             lambda x=eid: provider._request(f"events/{x}/lineups/"),
-                            f"events/{x}/lineups/",
+                            f"events/{eid}/lineups/",
                         )
                         return lu_p
 
