@@ -195,3 +195,42 @@ def test_player_history_chart_spans_more_than_twelve_snapshots(pipeline):
 def test_publish_is_immutable_without_force(pipeline):
     snapshot, _ = pipeline
     with pytest.raises(ValueError): publish(snapshot.season, snapshot.formula, snapshot.cutoff_at)
+
+def test_ranking_htmx_returns_top_level_title_and_full_page_has_only_head_title(pipeline):
+    snapshot, _ = pipeline
+    client = Client()
+    expected = f"<title>{snapshot.season.name} Midfielder rankings</title>".encode()
+    htmx = client.get("/rankings/midfielders/", HTTP_HX_REQUEST="true")
+    assert htmx.status_code == 200
+    assert htmx.content.lstrip().startswith(expected)
+    assert htmx.content.count(b"<title>") == 1
+    full = client.get("/rankings/midfielders/")
+    assert full.status_code == 200
+    assert full.content.count(b"<title>") == 1
+    assert expected in full.content.split(b"</head>", 1)[0]
+    assert b"<title>" not in full.content.split(b"</head>", 1)[1]
+
+def test_player_detail_omits_no_change_dash_but_shows_real_movement(pipeline):
+    snapshot, _ = pipeline
+    entry = snapshot.entries.filter(position=Position.FWD).order_by("rank").first()
+    client = Client()
+    no_baseline = client.get(f"/players/{entry.player.slug}/")
+    assert no_baseline.status_code == 200
+    assert b'aria-label="No earlier ranking"' not in no_baseline.content
+    assert b" \xc2\xb7 \xe2\x80\x94 \xc2\xb7 " not in no_baseline.content
+
+    later_cutoff = snapshot.cutoff_at + timedelta(days=7)
+    later = RankingSnapshot.objects.create(season=snapshot.season, formula=snapshot.formula, published_at=later_cutoff, cutoff_at=later_cutoff, is_public=True)
+    RankingEntry.objects.create(snapshot=later, player=entry.player, team=entry.team, position=entry.position, rank=entry.rank, score=entry.score, previous_rank=entry.rank, movement=0, minutes=entry.minutes)
+    cache.clear()
+    unchanged = client.get(f"/players/{entry.player.slug}/")
+    assert unchanged.status_code == 200
+    assert b'aria-label="No change"' not in unchanged.content
+
+    moved_cutoff = later_cutoff + timedelta(days=7)
+    moved = RankingSnapshot.objects.create(season=snapshot.season, formula=snapshot.formula, published_at=moved_cutoff, cutoff_at=moved_cutoff, is_public=True)
+    RankingEntry.objects.create(snapshot=moved, player=entry.player, team=entry.team, position=entry.position, rank=entry.rank + 2, score=entry.score, previous_rank=entry.rank, movement=-2, minutes=entry.minutes)
+    cache.clear()
+    dropped = client.get(f"/players/{entry.player.slug}/")
+    assert dropped.status_code == 200
+    assert b'aria-label="Down 2 places"' in dropped.content

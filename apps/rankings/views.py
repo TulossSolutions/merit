@@ -56,14 +56,15 @@ def ranking(request,position_slug):
     role_label=dict(Position.choices)[position]
     season_label=f"{snapshot.season.name} " if snapshot else ""
     page_title=f"{season_label}{role_label} rankings"
-    context={"snapshot":snapshot,"position":position,"position_slug":position_slug,"page":page,"headline_labels":headline_labels,"seasons":Season.objects.filter(is_published=True).order_by("-starts_on"),"page_title":page_title}
+    is_htmx=request.headers.get("HX-Request")=="true"
+    context={"snapshot":snapshot,"position":position,"position_slug":position_slug,"page":page,"headline_labels":headline_labels,"seasons":Season.objects.filter(is_published=True).order_by("-starts_on"),"page_title":page_title,"is_htmx":is_htmx}
     params=[]
     if season_slug and season: params.append(("season",season.slug))
     if page and page.number>1: params.append(("page",str(page.number)))
     context["canonical_url"]=build_canonical_url(request,reverse("ranking",args=[position_slug]),params)
     context["page_description"]=(f"Explore Merit's {season_label}{role_label.lower()} football rankings. "
         "Compare player scores, key statistics and weekly movement, with every score explained.")
-    template="rankings/partials/ranking_content.html" if request.headers.get("HX-Request")=="true" else "rankings/ranking_page.html"
+    template="rankings/partials/ranking_content.html" if is_htmx else "rankings/ranking_page.html"
     return render(request,template,context)
 def player_detail(request,slug):
     player=get_object_or_404(Player,slug=slug)

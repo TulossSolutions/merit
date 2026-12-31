@@ -9,7 +9,7 @@
       <div class="min-w-0">
         <p class="pavilion-eyebrow">{% if entry %}{{ entry.get_position_display }}{% else %}{{ player.get_primary_position_display }}{% endif %}</p>
         <h1 class="pavilion-band-title">{{ player.name }}</h1>
-        <p class="pavilion-meta-line">{{ entry.team.name|default:'Team unavailable' }}{% if player.nationality_code %} · {{ player.nationality_code }}{% endif %}{% if entry %} · {% include 'components/movement.html' %}{% endif %} · {{ score.minutes|default:0 }} min · {{ score.appearances|default_if_none:'—'|default:'—' }} apps</p>
+        <p class="pavilion-meta-line">{{ entry.team.name|default:'Team unavailable' }}{% if player.nationality_code %} · {{ player.nationality_code }}{% endif %}{% if entry %}{% if entry.movement_state == 'new_entry' or entry.movement_state == 'new_category' or entry.movement_state == 'existing' and entry.display_movement %} · {% include 'components/movement.html' %}{% endif %}{% endif %} · {{ score.minutes|default:0 }} min · {{ score.appearances|default_if_none:'—'|default:'—' }} apps</p>
         {% if merit_awards %}
         <div class="dossier-honour-bar" aria-label="Merit awards won">
           <a class="dossier-honour-pill" href="{% url 'awards_index' %}">{% if merit_awards|length > 1 %}{{ merit_awards|length }}× Merit Winner{% else %}Merit Winner{% endif %}</a>

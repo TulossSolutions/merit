@@ -481,7 +481,7 @@
     border-radius: 999px;
     background-color: var(--role-accent);
   }
-  .pavilion-leader-card .up { color: var(--role-pill-text); }
+  .pavilion-leader-card .up { color: #4ade80; }
   .pavilion-leader-card .down { color: #f87171; }
   .pavilion-leader-card .text-muted { color: rgba(250, 248, 243, 0.5); }
   @media (max-width: 480px) {
@@ -924,9 +924,9 @@
     outline-offset: 2px;
   }
   .compare-best {
-    @apply -mx-2 px-2 border-l-2;
-    border-left-color: transparent;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    @apply -mx-2 px-2;
+    box-shadow: inset 2px 0 0 transparent;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
   }
   .compare-best-value {
     @apply px-2 py-1;
@@ -934,7 +934,7 @@
   }
   .compare-results:has(.compare-toggle-input:checked) .compare-best {
     background-color: rgba(198, 162, 82, 0.12);
-    border-left-color: var(--color-accent);
+    box-shadow: inset 2px 0 0 var(--color-accent);
   }
   .compare-results:has(.compare-toggle-input:checked) .compare-best-value {
     background-color: var(--color-gold-soft);
@@ -942,7 +942,7 @@
   @supports not selector(:has(*)) {
     .compare-best {
       background-color: rgba(198, 162, 82, 0.12);
-      border-left-color: var(--color-accent);
+      box-shadow: inset 2px 0 0 var(--color-accent);
     }
     .compare-best-value {
       background-color: var(--color-gold-soft);
@@ -961,8 +961,7 @@
     color: #8f6d1e;
   }
   .compare-trophy-list {
-    @apply list-none m-0 p-0 divide-y;
-    border-color: var(--color-soft);
+    @apply list-none m-0 p-0 divide-y divide-soft;
   }
   .compare-trophy-list li {
     @apply flex items-center justify-between gap-3 py-2 text-sm;
@@ -1370,26 +1369,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .award-grid > .award-card,
-  .pavilion-leaders-grid > .pavilion-leader-card {
+  .award-grid > .award-card {
     --stagger-time: 0.07s;
     animation: award-card-reveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   @supports (animation-delay: calc(sibling-index() * 0.1s)) {
-    .award-grid > .award-card,
-    .pavilion-leaders-grid > .pavilion-leader-card {
+    .award-grid > .award-card {
       animation-delay: calc(sibling-index() * var(--stagger-time));
     }
   }
   @supports not (animation-delay: calc(sibling-index() * 0.1s)) {
-    .award-grid > .award-card:nth-child(1),
-    .pavilion-leaders-grid > .pavilion-leader-card:nth-child(1) { animation-delay: 0.03s; }
-    .award-grid > .award-card:nth-child(2),
-    .pavilion-leaders-grid > .pavilion-leader-card:nth-child(2) { animation-delay: 0.10s; }
-    .award-grid > .award-card:nth-child(3),
-    .pavilion-leaders-grid > .pavilion-leader-card:nth-child(3) { animation-delay: 0.17s; }
-    .award-grid > .award-card:nth-child(4),
-    .pavilion-leaders-grid > .pavilion-leader-card:nth-child(4) { animation-delay: 0.24s; }
+    .award-grid > .award-card:nth-child(1) { animation-delay: 0.03s; }
+    .award-grid > .award-card:nth-child(2) { animation-delay: 0.10s; }
+    .award-grid > .award-card:nth-child(3) { animation-delay: 0.17s; }
+    .award-grid > .award-card:nth-child(4) { animation-delay: 0.24s; }
   }
 }
 

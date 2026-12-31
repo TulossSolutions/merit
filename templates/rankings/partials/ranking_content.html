@@ -1,4 +1,4 @@
-<div class="ranking-role-scope role-{{ position|lower }}">
+{% if is_htmx %}<title>{{ page_title }}</title>{% endif %}<div class="ranking-role-scope role-{{ position|lower }}">
   <section class="pavilion-band">
     <div class="pavilion-band-inner flex flex-col md:flex-row md:items-end justify-between gap-5">
       <div>
