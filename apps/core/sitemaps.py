@@ -5,24 +5,26 @@ from django.db.models import Max, Q
 from django.urls import reverse
 
 from apps.core.articles import ARTICLES
-from apps.football.models import Player, Season
-from apps.rankings.models import RankingSnapshot
+from apps.football.models import Season
+from apps.rankings.models import RankingEntry, RankingSnapshot
 from apps.rankings.services.awards import POSITION_SLUGS, completed_award_editions
 
 
 class StaticSitemap(Sitemap):
     def items(self):
-        latest_pub = (
-            RankingSnapshot.objects.filter(is_public=True, season__is_published=True)
-            .aggregate(latest=Max("published_at"))["latest"]
-        )
-        urls = [(reverse("home"), latest_pub)]
-        urls.extend((reverse("ranking", args=[slug]), latest_pub) for slug in POSITION_SLUGS)
-        urls.extend(
-            (reverse(name), None)
-            for name in ("compare", "methodology", "roadmap", "manifesto", "changelog")
-        )
-        return urls
+        if not hasattr(self, "_cached_items"):
+            latest_pub = (
+                RankingSnapshot.objects.filter(is_public=True, season__is_published=True)
+                .aggregate(latest=Max("published_at"))["latest"]
+            )
+            urls = [(reverse("home"), latest_pub)]
+            urls.extend((reverse("ranking", args=[slug]), latest_pub) for slug in POSITION_SLUGS)
+            urls.extend(
+                (reverse(name), None)
+                for name in ("compare", "methodology", "roadmap", "manifesto", "changelog")
+            )
+            self._cached_items = urls
+        return self._cached_items
 
     def location(self, item):
         return item[0]
@@ -54,24 +56,26 @@ class ArticleSitemap(Sitemap):
 
 class PlayerSitemap(Sitemap):
     def items(self):
-        return (
-            Player.objects.filter(
-                active=True,
-                canonical_identity__isnull=True,
-                ranking_entries__snapshot__is_public=True,
-                ranking_entries__snapshot__season__is_published=True,
+        if not hasattr(self, "_cached_items"):
+            self._cached_items = list(
+                RankingEntry.objects.filter(
+                    snapshot__is_public=True,
+                    snapshot__season__is_published=True,
+                    player__active=True,
+                    player__canonical_identity__isnull=True,
+                )
+                .exclude(player__provider_id="0")
+                .values_list("player__slug")
+                .annotate(latest_published=Max("snapshot__published_at"))
+                .order_by("player_id")
             )
-            .exclude(provider_id="0")
-            .annotate(latest_published=Max("ranking_entries__snapshot__published_at"))
-            .only("pk", "slug")
-            .order_by("pk")
-        )
+        return self._cached_items
 
-    def location(self, obj):
-        return reverse("player_detail", args=[obj.slug])
+    def location(self, item):
+        return reverse("player_detail", args=[item[0]])
 
-    def lastmod(self, obj):
-        return obj.latest_published
+    def lastmod(self, item):
+        return item[1]
 
 
 class SeasonSitemap(Sitemap):
@@ -96,18 +100,20 @@ class SeasonSitemap(Sitemap):
 
 class AwardSitemap(Sitemap):
     def items(self):
-        editions = completed_award_editions()
-        latest_award = max(
-            (edition["snapshot"].published_at for edition in editions),
-            default=None,
-        )
-        urls = [(reverse("awards_index"), latest_award)]
-        urls.extend((reverse("awards_position", args=[slug]), latest_award) for slug in POSITION_SLUGS)
-        urls.extend(
-            (reverse("awards_edition", args=[edition["year"]]), edition["snapshot"].published_at)
-            for edition in editions
-        )
-        return urls
+        if not hasattr(self, "_cached_items"):
+            editions = completed_award_editions()
+            latest_award = max(
+                (edition["snapshot"].published_at for edition in editions),
+                default=None,
+            )
+            urls = [(reverse("awards_index"), latest_award)]
+            urls.extend((reverse("awards_position", args=[slug]), latest_award) for slug in POSITION_SLUGS)
+            urls.extend(
+                (reverse("awards_edition", args=[edition["year"]]), edition["snapshot"].published_at)
+                for edition in editions
+            )
+            self._cached_items = urls
+        return self._cached_items
 
     def location(self, item):
         return item[0]
