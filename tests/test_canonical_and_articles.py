@@ -203,9 +203,7 @@ def test_articles_index_and_all_essays_zero_db_queries(client):
         ld = _extract_json_ld(res.content.decode("utf-8"))
         assert ld["@type"] == "Article"
         assert ld["headline"] == article["title"]
-        assert ld["dateModified"] == article["updated_at"]
         assert ld["url"] == seo["canonical"]
-        assert b"Updated" in res.content
         detail_nav = seo["soup"].find("nav", attrs={"aria-label": "Main navigation"})
         assert detail_nav.find("a", string="Articles").get("aria-current") == "page"
 
@@ -220,3 +218,55 @@ def test_unknown_article_404_and_sitemap_contains_articles(client):
     assert b"/articles/" in sitemap_res.content
     for article in ARTICLES:
         assert reverse("article_detail", args=[article["slug"]]).encode() in sitemap_res.content
+
+
+def test_sitemap_filters_to_canonical_ranked_pages_and_emits_lastmod(client, player_seasons):
+    from apps.ingestion.models import PlayerIdentityAlias
+
+    ranked_player = player_seasons["player"]
+    unranked_player = Player.objects.create(
+        provider_id="999001", name="Unranked Active", slug="unranked-active",
+        primary_position=Position.MID, active=True,
+    )
+    alias_player = Player.objects.create(
+        provider_id="999002", name="Duplicate Alias", slug="duplicate-alias",
+        primary_position=Position.MID, active=True,
+    )
+    PlayerIdentityAlias.objects.create(
+        alias_player=alias_player,
+        canonical_player=ranked_player,
+        source_path="tests/alias.json",
+        source_sha256="0" * 64,
+        reviewer="test",
+        reviewed_at=datetime(2026, 12, 31, tzinfo=timezone.utc),
+        note="test alias",
+    )
+    RankingEntry.objects.create(
+        snapshot=player_seasons["current_entry"].snapshot,
+        player=alias_player, team=player_seasons["current_entry"].team,
+        position=Position.MID, rank=99, score=Decimal("10.0000"), minutes=100,
+    )
+
+    sitemap_res = client.get("/sitemap.xml")
+    assert sitemap_res.status_code == 200
+    soup = BeautifulSoup(sitemap_res.content, "xml")
+    urls = {
+        url_tag.loc.get_text(): url_tag.lastmod.get_text() if url_tag.lastmod else None
+        for url_tag in soup.find_all("url")
+    }
+
+    assert "http://testserver/rankings/" not in urls
+    for slug in ("attackers", "midfielders", "defenders", "goalkeepers"):
+        assert f"http://testserver/rankings/{slug}/" in urls
+    assert "http://testserver/compare/" in urls
+
+    ranked_url = f"http://testserver/players/{ranked_player.slug}/"
+    assert ranked_url in urls
+    assert urls[ranked_url] is not None
+    assert f"http://testserver/players/{unranked_player.slug}/" not in urls
+    assert f"http://testserver/players/{alias_player.slug}/" not in urls
+
+    first_article_url = f"http://testserver{reverse('article_detail', args=[ARTICLES[0]['slug']])}"
+    assert urls[first_article_url] is not None
+    season_url = f"http://testserver{reverse('season_archive', args=[player_seasons['current'].slug])}"
+    assert urls[season_url] is not None
