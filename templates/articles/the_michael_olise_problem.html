@@ -2,9 +2,7 @@
 {% block article_body %}
 <p>Take Bayern München's <a href="{% url 'player_detail' 'michael-olise' %}?season=2024-25">Michael Olise</a>. Do not change a single pass, shot, assist, minute, or opponent Elo rating across his entire 2024/25 season. Change exactly one word in the database — his position category, from <strong>Midfielder</strong> to <strong>Attacker</strong>.</p>
 
-<p>He jumps from <strong>#18 Midfielder (68.31)</strong> to <strong>#3 Attacker (83.71)</strong>. A <strong>+15.40-point swing</strong> with identical football on the pitch.</p>
-
-<p>In 2025/26, the exact same switch moved him from <strong>#18 Midfielder (67.97)</strong> to <strong>#5 Attacker (83.68)</strong> — a <strong>+15.71-point swing</strong>. That single jump captures the quietest way football ratings break: not bad weights, not broken math, just grading a winger with a central midfielder's rubric.</p>
+<p>Under v1.5 → v1.6, he jumped from <strong>#18 Midfielder (68.31)</strong> to <strong>#3 Attacker (83.71)</strong> — a <strong>+15.40-point swing</strong> with identical football on the pitch. In 2025/26, the exact same switch moved him from <strong>#18 Midfielder (67.97)</strong> to <strong>#5 Attacker (83.68)</strong> (+15.71 points). That single jump captures the quietest way football ratings break: not bad weights, not broken math, just grading a winger with a central midfielder's rubric.</p>
 
 <div class="table-wrap">
   <table>
@@ -37,6 +35,14 @@
       </tr>
       <tr>
         <td>Michael Olise</td>
+        <td>2024/25</td>
+        <td>v4.0</td>
+        <td>FWD</td>
+        <td>#6</td>
+        <td>75.37</td>
+      </tr>
+      <tr>
+        <td>Michael Olise</td>
         <td>2025/26</td>
         <td>v1.5</td>
         <td>MID</td>
@@ -53,11 +59,19 @@
       </tr>
       <tr>
         <td>Michael Olise</td>
-        <td>2026/27</td>
-        <td>v2.0</td>
+        <td>2025/26</td>
+        <td>v4.0</td>
         <td>FWD</td>
-        <td>#4</td>
-        <td>84.39</td>
+        <td>#6</td>
+        <td>78.44</td>
+      </tr>
+      <tr>
+        <td>Michael Olise</td>
+        <td>2026/27</td>
+        <td>v4.0</td>
+        <td>FWD</td>
+        <td>#6</td>
+        <td>74.44</td>
       </tr>
       <tr>
         <td>Florian Wirtz</td>
@@ -69,19 +83,51 @@
       </tr>
       <tr>
         <td>Florian Wirtz</td>
-        <td>2025/26</td>
-        <td>v1.6</td>
-        <td>MID</td>
-        <td>#93</td>
-        <td>59.69</td>
+        <td>2024/25</td>
+        <td>v4.0</td>
+        <td>FWD</td>
+        <td>#10</td>
+        <td>73.62</td>
       </tr>
       <tr>
         <td>Florian Wirtz</td>
         <td>2026/27</td>
-        <td>v2.0</td>
+        <td>v4.0</td>
         <td>FWD</td>
         <td>#18</td>
-        <td>75.26</td>
+        <td>63.76</td>
+      </tr>
+      <tr>
+        <td>Phil Foden</td>
+        <td>2023/24</td>
+        <td>v1.6</td>
+        <td>MID</td>
+        <td>#44</td>
+        <td>62.62</td>
+      </tr>
+      <tr>
+        <td>Phil Foden</td>
+        <td>2023/24</td>
+        <td>v4.0</td>
+        <td>FWD</td>
+        <td>#6</td>
+        <td>74.75</td>
+      </tr>
+      <tr>
+        <td>Luis Díaz</td>
+        <td>2025/26</td>
+        <td>v1.6</td>
+        <td>MID</td>
+        <td>#60</td>
+        <td>62.33</td>
+      </tr>
+      <tr>
+        <td>Luis Díaz</td>
+        <td>2025/26</td>
+        <td>v4.0</td>
+        <td>FWD</td>
+        <td>#7</td>
+        <td>77.86</td>
       </tr>
     </tbody>
   </table>
@@ -90,17 +136,20 @@
 <h2>Why per-match formations make it worse</h2>
 <p>Many rating sites bucket players using match-day lineup labels: if a team lines up in a 4-4-2, the right winger is logged as <code>RM</code> (Midfielder); if they shift to a 4-3-3 next weekend, the same role becomes <code>RW</code> (Attacker). Grading by match formation splits hybrid players' seasons or silently compares final-third creators against defensive ball-winners.</p>
 
-<p>From Formula v1.4 onward, Merit switched to a single canonical category per player from the provider's profile endpoint (<code>23,606</code> stored profiles), aggregating every club and national-team appearance once into that cohort. That stopped formation ping-pong — and immediately exposed a second problem: static API profiles routinely lag behind modern football.</p>
+<p>From Formula v1.4 onward, Merit switched to a single canonical category per player from the provider's profile endpoint (<strong>23,611 stored profiles</strong>), aggregating every club and national-team appearance once into that cohort. That stopped formation ping-pong — and immediately exposed a second problem: static API profiles routinely lag behind modern football.</p>
 
-<h2>Audited overrides, never silent edits</h2>
-<p>When a provider calls Michael Olise a Midfielder, you have two choices: quietly mutate the database row and pretend the API agreed with you, or put the disagreement under version control.</p>
+<h2>From 1 exception to 24 overrides and 2-of-3 consensus</h2>
+<p>When a provider calls Michael Olise a Midfielder, you have two choices: quietly mutate the database row and pretend the API agreed with you, or put the disagreement under version control. Merit grew that discipline across three immutable formula versions:</p>
+<ul>
+  <li><strong>v1.6 (1 override):</strong> Olise (<code>api_football:19617</code>) pinned to <code>docs/position_overrides.md</code> and its SHA-256 hash. His original Midfielder API profile remains untouched as provenance.</li>
+  <li><strong>v2.0 (+15 overrides):</strong> Wide attackers and attacking creators including Lamine Yamal, Cole Palmer, Florian Wirtz, Jamal Musiala, Phil Foden, Cody Gakpo, Serge Gnabry, Antony, Pedro Neto, Matteo Politano, Mason Greenwood, Takefusa Kubo, Rayan Cherki, Mohammed Kudus, and Brahim Díaz, pinned to <code>docs/position_overrides_v2.md</code>.</li>
+  <li><strong>v4.0 (+8 overrides → 24 total + 2-of-3 consensus):</strong> Added Raphinha, Heung-min Son, Luis Díaz, Antoine Semenyo, Amad Diallo, Nico Williams, Jérémy Doku, and Riccardo Orsolini (<code>docs/position_overrides_v4.md</code>), paired with <strong>82 reviewed fallback positions</strong> and a <strong>2-of-3 consensus rule</strong>: owner overrides first, then linked Bzzoiro profile corroborated by career minutes, then career match-minute consensus for unlinked historical players (with a 95% guard before demoting any <code>FWD → MID</code>).</li>
+</ul>
 
-<p>On 1 October 2026, Formula <strong>v1.6</strong> introduced Merit's first explicit, player-specific override: classifying Olise (<code>api_football:19617</code>) as an Attacker across all imported seasons. The original Midfielder API profile remains untouched in the database as provenance, while the override pins its reviewer, date, and SHA-256 hash of <code>docs/position_overrides.md</code> directly inside the immutable formula record.</p>
+<p>The table receipts are hard to miss: <strong><a href="{% url 'player_detail' 'florian-wirtz' %}?season=2024-25">Florian Wirtz</a></strong> jumped from #45 MID (63.39) to #10 FWD (73.62) in 2024/25; <strong><a href="{% url 'player_detail' 'phil-foden' %}?season=2023-24">Phil Foden</a></strong> jumped from #44 MID (62.62) to #6 FWD (74.75) in 2023/24; and <strong><a href="{% url 'player_detail' 'luis-diaz' %}?season=2025-26">Luis Díaz</a></strong> jumped from #60 MID (62.33) to #7 FWD (77.86) in 2025/26.</p>
 
-<p>Two months later, Formula <strong>v2.0</strong> expanded that same audited pattern to <strong>15 additional wide attackers and attacking creators</strong> pinned to <code>docs/position_overrides_v2.md</code> — including Lamine Yamal, Cole Palmer, Florian Wirtz, Jamal Musiala, Phil Foden, Cody Gakpo, Serge Gnabry, Antony, Pedro Neto, Matteo Politano, Mason Greenwood, Takefusa Kubo, Rayan Cherki, Mohammed Kudus, and Brahim Díaz. Look at <strong><a href="{% url 'player_detail' 'florian-wirtz' %}?season=2025-26">Florian Wirtz</a></strong> in the table above: graded as a Midfielder under v1.6, he ranked #45 in 2024/25 (63.39) and #93 in 2025/26 (59.69). Scored as an Attacker in 2026/27 under v2.0, he sits #18 (75.26).</p>
+<h2>What forced v4.0's consensus rule: Mbeumo and Vinícius</h2>
+<p>Before v4.0 introduced 2-of-3 consensus, switching providers on 2026/27 created an immediate embarrassment. Under v2.0's direct Bzzoiro profile mapping, <strong><a href="{% url 'player_detail' 'bryan-mbeumo' %}?season=2024-25">Bryan Mbeumo</a></strong> dropped into Midfield at #346 (47.46) — and <strong><a href="{% url 'player_detail' 'vinicius-junior' %}?season=2023-24">Vinícius Júnior</a></strong> actually landed at <strong>#170 MID (58.46)</strong>. Under v4.0 consensus, both were restored cleanly to <code>FWD</code> (#93 at 46.93 and #72 at 51.58).</p>
 
-<h2>Why four buckets are still a compromise</h2>
-<p>Even with explicit overrides, switching providers immediately surfaces fresh edge cases. <strong><a href="{% url 'player_detail' 'bryan-mbeumo' %}?season=2024-25">Bryan Mbeumo</a></strong> finished 2024/25 at #19 Attacker (76.24) under API-Football's profile, yet landed in Midfield after the 2026/27 Bzzoiro cutover (ranking #346 MID at 47.46 — a textbook warning not to blindly compare raw scores across a category boundary).</p>
-
-<p>Manual override lists can patch the loudest misclassifications, and pinning every override with a checksum keeps them honest. They cannot scale forever. The real architectural fix isn't a longer markdown table of exceptions — it is replacing four coarse buckets with true sub-position cohorts (<code>DM</code>, <code>CM</code>, <code>AM</code>, <code>CB</code>, <code>FB</code>, and <code>WB</code>), which sits directly on Merit's <a href="{% url 'roadmap' %}">public roadmap</a>.</p>
+<p>Consensus and checksummed overrides fix the loudest cross-provider mistakes without rewriting history. They still cannot solve football's deeper taxonomy problem: four coarse buckets (<code>GK</code>, <code>DEF</code>, <code>MID</code>, <code>FWD</code>) force a holding midfielder and a winger-turned-10 into the same rubric. The real architectural fix — true sub-position cohorts (<code>DM</code>, <code>CM</code>, <code>AM</code>, <code>CB</code>, <code>FB</code>, and <code>WB</code>) — remains directly on Merit's <a href="{% url 'roadmap' %}">public roadmap</a>.</p>
 {% endblock %}

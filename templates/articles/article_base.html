@@ -9,7 +9,7 @@
     <p class="pavilion-eyebrow">{{ article.eyebrow }}</p>
     <h1 class="pavilion-band-title">{{ article.title }}</h1>
     <p class="pavilion-deck">{{ article.deck }}</p>
-    <p class="pavilion-meta-line"><time datetime="{{ article.published_at }}">{{ article.published_display }}</time> · {{ article.reading_time }} · Merit Research</p>
+    <p class="pavilion-meta-line"><time datetime="{{ article.published_at }}">{{ article.published_display }}</time>{% if article.updated_at %} · Updated <time datetime="{{ article.updated_at }}">{{ article.updated_display }}</time>{% endif %} · {{ article.reading_time }} · Merit Research</p>
   </div>
 </section>
 {% endblock %}

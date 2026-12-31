@@ -203,7 +203,9 @@ def test_articles_index_and_all_essays_zero_db_queries(client):
         ld = _extract_json_ld(res.content.decode("utf-8"))
         assert ld["@type"] == "Article"
         assert ld["headline"] == article["title"]
+        assert ld["dateModified"] == article["updated_at"]
         assert ld["url"] == seo["canonical"]
+        assert b"Updated" in res.content
         detail_nav = seo["soup"].find("nav", attrs={"aria-label": "Main navigation"})
         assert detail_nav.find("a", string="Articles").get("aria-current") == "page"
 

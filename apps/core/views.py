@@ -131,6 +131,8 @@ def article_detail(request, slug):
         "author": {"@type": "Organization", "name": "Merit"},
         "publisher": {"@type": "Organization", "name": "Merit"},
     }
+    if article.get("updated_at"):
+        structured_data["dateModified"] = article["updated_at"]
     other_articles = [item for item in ARTICLES if item["slug"] != slug]
     return render(
         request,
