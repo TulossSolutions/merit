@@ -1,11 +1,14 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Season archive</p>
-  <h1>{{ season.name }}</h1>
-  {% if snapshot %}<p class="home-deck">Latest public snapshot: {{ snapshot.cutoff_at|date:'j M Y' }}</p>{% endif %}
+{% block full_bleed_hero %}
+<section class="pavilion-band">
+  <div class="pavilion-band-inner">
+    <p class="pavilion-eyebrow">Season archive</p>
+    <h1 class="pavilion-band-title">{{ season.name }}</h1>
+    {% if snapshot %}<p class="pavilion-meta-line">Latest public snapshot: {{ snapshot.cutoff_at|date:'j M Y' }} · Formula v{{ snapshot.formula.version }}</p>{% endif %}
+  </div>
 </section>
-
+{% endblock %}
+{% block content %}
 {% if snapshot %}
 <nav class="tabs" aria-label="Season positions">
   <a href="{% url 'ranking' 'attackers' %}?season={{ season.slug }}">Attackers</a>
@@ -20,5 +23,4 @@
 {% else %}
   {% include 'components/empty_state.html' %}
 {% endif %}
-{% include 'components/coverage_notice.html' %}
 {% endblock %}

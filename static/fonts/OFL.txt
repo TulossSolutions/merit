@@ -1,0 +1,47 @@
+Self-hosted fonts in this directory are licensed under the SIL Open Font License, Version 1.1.
+
+1. Bodoni Moda (bodoni-moda-latin-400.woff2)
+   Source: @fontsource/bodoni-moda (https://github.com/indestructible-type/Bodoni)
+   Copyright (c) 2020 The Bodoni Moda Project Authors (Owen Earl)
+
+2. Inter (inter-latin-var.woff2)
+   Source: @fontsource-variable/inter (https://github.com/rsms/inter)
+   Copyright (c) 2016 The Inter Project Authors (Rasmus Andersson)
+
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to deal in the Font Software without
+restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Font Software, and to permit persons to whom the Font Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright and permission notice shall be included in all
+copies or substantial portions of the Font Software.
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+FONT SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

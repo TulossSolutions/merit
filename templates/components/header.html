@@ -1,13 +1,28 @@
 {% load static %}
 <header class="header">
-  <a class="brand" href="{% url 'home' %}" aria-label="Merit home">
-    <img src="{% static 'images/merit_logo_full.png' %}?v=merit-20261227-logo" alt="Merit" width="132" height="24" style="display:block;width:132px;height:24px;object-fit:cover;object-position:center">
-  </a>
-  <nav aria-label="Main navigation">
-    <a href="{% url 'ranking_index' %}">Ranking</a>
-    <a href="{% url 'awards_index' %}"{% if request.resolver_match and request.resolver_match.url_name|slice:":7" == "awards_" %} aria-current="page"{% endif %}>Awards</a>
-    <a href="{% url 'compare' %}">Compare</a>
-    <a href="{% url 'articles_index' %}"{% if request.resolver_match and request.resolver_match.url_name|slice:":7" == "article" %} aria-current="page"{% endif %}>Articles</a>
-    <a href="{% url 'methodology' %}">Methodology</a>
-  </nav>
+  <div class="header-inner">
+    <a class="brand" href="{% url 'home' %}" aria-label="Merit home">
+      {% include 'components/merit_logo_obsidian.html' %}
+    </a>
+    <nav aria-label="Main navigation">
+      <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav-menu" aria-label="Toggle navigation">
+        <svg class="nav-icon-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+        <svg class="nav-icon-close" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+      <div id="site-nav-menu" class="nav-links">
+        <a href="{% url 'ranking_index' %}"{% if request.resolver_match and request.resolver_match.url_name|slice:":7" == "ranking" %} aria-current="page"{% endif %}>Ranking</a>
+        <a href="{% url 'awards_index' %}"{% if request.resolver_match and request.resolver_match.url_name|slice:":7" == "awards_" %} aria-current="page"{% endif %}>Awards</a>
+        <a href="{% url 'compare' %}"{% if request.resolver_match and request.resolver_match.url_name == "compare" %} aria-current="page"{% endif %}>Compare</a>
+        <a href="{% url 'articles_index' %}"{% if request.resolver_match and request.resolver_match.url_name|slice:":7" == "article" %} aria-current="page"{% endif %}>Articles</a>
+        <a href="{% url 'methodology' %}"{% if request.resolver_match %}{% if request.resolver_match.url_name == "methodology" or request.resolver_match.url_name == "changelog" %} aria-current="page"{% endif %}{% endif %}>Methodology</a>
+      </div>
+    </nav>
+  </div>
 </header>

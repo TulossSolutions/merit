@@ -1,20 +1,23 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Beyond the MVP</p>
-  <h1>Public roadmap</h1>
-  <p class="home-deck">Future candidates, not delivery commitments. Struck-through items are implemented; archive data loading remains a separate process.</p>
-  <p class="roadmap-help">Vote on features, not footballers. One vote per item per browser and public IP; shared networks may share a vote. You can change your vote in the original browser. Votes do not affect player scores or item order.</p>
+{% block full_bleed_hero %}
+<section class="pavilion-band">
+  <div class="pavilion-band-inner">
+    <p class="pavilion-eyebrow">Beyond the MVP</p>
+    <h1 class="pavilion-band-title">Public roadmap</h1>
+    <p class="pavilion-deck">Future candidates, not delivery commitments. Struck-through items are implemented; archive data loading remains a separate process.</p>
+    <p class="pavilion-meta-line max-w-2xl">Vote on features, not footballers. One vote per item per browser and public IP; shared networks may share a vote. You can change your vote in the original browser. Votes do not affect player scores or item order.</p>
+  </div>
 </section>
-
+{% endblock %}
+{% block content %}
 {% if feedback_error %}<p class="notice" role="alert">{{ feedback_error }}</p>{% endif %}
 
-<div class="grid md:grid-cols-2 gap-px bg-line border border-line">
+<div class="grid md:grid-cols-2 gap-4 md:gap-5">
   {% for section in sections %}
-  <section class="bg-white p-6" id="roadmap-section-{{ section.key }}">
+  <section class="card" id="roadmap-section-{{ section.key }}">
     <p class="eyebrow">{{ section.label }}</p>
     <h2>{{ section.heading }}</h2>
-    <ul class="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
+    <ul class="mt-4 list-disc space-y-3 pl-5 text-sm leading-6 text-muted">
       {% for item in section.items %}
       <li id="roadmap-item-{{ item.pk }}" class="roadmap-item">
         <div>{% if item.implemented %}<del>{{ item.title }}</del>{% else %}{{ item.title }}{% endif %}{% if item.note %} — {{ item.note }}{% endif %}</div>

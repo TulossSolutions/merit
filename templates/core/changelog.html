@@ -1,12 +1,15 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Model history</p>
-  <h1>Formula changelog</h1>
-  <p class="home-deck">Every published ranking is tied to a versioned formula. Changes are documented rather than silently rewriting the rules.</p>
+{% block full_bleed_hero %}
+<section class="pavilion-band">
+  <div class="pavilion-band-inner">
+    <p class="pavilion-eyebrow">Model history</p>
+    <h1 class="pavilion-band-title">Formula changelog</h1>
+    <p class="pavilion-deck">Every published ranking is tied to a versioned formula. Changes are documented rather than silently rewriting the rules.</p>
+  </div>
 </section>
-
-<div class="space-y-3">
+{% endblock %}
+{% block content %}
+<div class="space-y-4">
   {% for formula in formulas %}
   <article class="card grid md:grid-cols-[8rem_1fr_auto] gap-4 md:gap-6 items-start">
     <div>
@@ -17,7 +20,7 @@
       <p class="text-sm text-muted">Activated {{ formula.activated_at|date:'j M Y H:i'|default:'Not activated' }}</p>
       <p class="text-sm leading-6">{{ formula.notes }}</p>
     </div>
-    <code class="text-[10px] text-muted break-all md:max-w-56">{{ formula.checksum_sha256 }}</code>
+    <code class="text-[10px] text-muted break-all md:max-w-56 bg-soft px-2 py-1">{{ formula.checksum_sha256 }}</code>
   </article>
   {% empty %}
     {% include 'components/empty_state.html' with message='No formulas imported.' %}

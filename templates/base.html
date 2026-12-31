@@ -8,7 +8,8 @@
   {% include 'components/seo_metadata.html' with meta_title=page_title|default:'Merit' meta_description=page_description|default:default_meta_description %}
 
   <link rel="icon" type="image/png" sizes="64x64" href="{% static 'images/merit_logo_favicon.png' %}?v=merit-20261227-logo">
-  <link rel="stylesheet" href="{% static 'dist/app.css' %}?v=merit-20261227-awards2">
+  <link rel="preload" href="{% static 'fonts/inter-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'dist/app.css' %}?v=merit-20261230-pavilion">
   <script src="{% static 'js/htmx.min.js' %}" defer></script>
   <script defer src="https://analytics.tuloss.com/script.js" data-website-id="d97186f8-a328-4f43-8e48-25aae11006df"></script>
   {% block extra_head %}{% endblock %}
@@ -18,8 +19,13 @@
 
   {% include 'components/header.html' %}
 
-  <main id="main" class="shell">
-    {% block content %}{% endblock %}
+  <main id="main">
+    {% block main_inner %}
+      {% block full_bleed_hero %}{% endblock %}
+      <div class="shell">
+        {% block content %}{% endblock %}
+      </div>
+    {% endblock %}
   </main>
 
   <footer class="footer">
@@ -28,11 +34,49 @@
       <span>No votes. Just performance.</span>
     </div>
     <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-4 font-semibold">
+      <a class="no-underline text-muted hover:text-ink" href="{% url 'methodology' %}#coverage-and-overrides">Data coverage</a>
       <a class="no-underline text-muted hover:text-ink" href="{% url 'roadmap' %}"{% if request.resolver_match and request.resolver_match.url_name == "roadmap" %} aria-current="page"{% endif %}>Roadmap</a>
       <a class="no-underline text-muted hover:text-ink" href="{% url 'manifesto' %}"{% if request.resolver_match and request.resolver_match.url_name == "manifesto" %} aria-current="page"{% endif %}>Manifesto</a>
     </nav>
-    <p>Explicit inputs. Consistent rules. Reproducible results.</p>
+    <div class="footer-mark-wrap">
+      <p>Explicit inputs. Consistent rules. Reproducible results.</p>
+      <svg class="footer-mark" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
+        <polygon points="6,6 94,6 91,15 9,15" fill="currentColor"/>
+        <polygon points="13,21 87,21 85,29 15,29" fill="currentColor"/>
+        <polygon points="18,36 27.5,36 27.5,81.6 18,76" fill="currentColor"/>
+        <polygon points="31.6,36 41.1,36 41.1,89.7 31.6,84.1" fill="currentColor"/>
+        <polygon points="45.25,36 54.75,36 54.75,92.2 50,95 45.25,92.2" fill="currentColor"/>
+        <polygon points="58.9,36 68.4,36 68.4,84.1 58.9,89.7" fill="currentColor"/>
+        <polygon points="72.5,36 82,36 82,76 72.5,81.6" fill="currentColor"/>
+      </svg>
+    </div>
   </footer>
+  <script>
+    (function () {
+      var btn = document.querySelector(".nav-toggle");
+      var menu = document.getElementById("site-nav-menu");
+      if (!btn || !menu) return;
+      function closeMenu(restoreFocus) {
+        btn.setAttribute("aria-expanded", "false");
+        menu.classList.remove("is-open");
+        if (restoreFocus) btn.focus();
+      }
+      btn.addEventListener("click", function () {
+        var open = btn.getAttribute("aria-expanded") !== "true";
+        btn.setAttribute("aria-expanded", String(open));
+        menu.classList.toggle("is-open", open);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && menu.classList.contains("is-open")) closeMenu(true);
+      });
+      document.addEventListener("click", function (e) {
+        if (menu.classList.contains("is-open") && !e.target.closest('nav[aria-label="Main navigation"]')) closeMenu(false);
+      });
+      menu.querySelectorAll("a").forEach(function (a) {
+        a.addEventListener("click", function () { closeMenu(false); });
+      });
+    })();
+  </script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

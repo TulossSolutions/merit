@@ -79,9 +79,9 @@ def test_home_shows_ranking_movement_next_to_score(pipeline):
         score=entry.score,minutes=entry.minutes)
     cache.clear()
     content=Client().get("/").content
-    assert b'images/merit_logo_full.png' in content
+    assert b'class="brand-mark"' in content
     assert b'images/merit_logo_favicon.png' in content
-    assert b'dist/app.css?v=merit-20261227-awards2' in content
+    assert b'dist/app.css?v=merit-20261230-pavilion' in content
     nav = content.split(b'<nav aria-label="Main navigation">', 1)[1].split(b'</nav>', 1)[0]
     assert all(label not in nav for label in (b"Attackers", b"Midfielders", b"Defenders", b"Goalkeepers", b"Roadmap", b"Manifesto"))
     assert all(label in nav for label in (b"Ranking", b"Awards", b"Compare", b"Articles", b"Methodology"))

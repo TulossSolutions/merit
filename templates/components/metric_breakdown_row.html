@@ -1,7 +1,14 @@
 <tr>
   <td class="font-semibold">{{ metric.label }}</td>
   <td class="tabular-nums">{% if metric.raw_value != None %}{{ metric.raw_value|floatformat:2 }}{% else %}<span class="text-muted" title="Unavailable">—</span>{% endif %}</td>
-  <td class="tabular-nums">{% if metric.percentile != None %}{{ metric.percentile|floatformat:1 }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+  <td class="tabular-nums">
+    {% if metric.percentile != None %}
+      <span class="pct-cell">
+        <span class="metric-bar" aria-hidden="true"><span class="metric-bar-fill" style="width: {{ metric.percentile|floatformat:0 }}%"></span></span>
+        <span>{{ metric.percentile|floatformat:1 }}</span>
+      </span>
+    {% else %}<span class="text-muted">—</span>{% endif %}
+  </td>
   <td class="tabular-nums text-muted">{{ metric.base_weight|floatformat:2 }}</td>
   <td class="tabular-nums font-bold">{{ metric.effective_weight|floatformat:2 }}</td>
 </tr>

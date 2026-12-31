@@ -2,15 +2,18 @@
 {% block extra_head %}
 <script type="application/ld+json">{{ structured_data_json|safe }}</script>
 {% endblock %}
-{% block content %}
-<section class="intro">
-  <a class="inline-block text-xs font-bold text-muted no-underline hover:text-ink hover:underline mb-4" href="{% url 'articles_index' %}">← All articles</a>
-  <p class="eyebrow">{{ article.eyebrow }}</p>
-  <h1>{{ article.title }}</h1>
-  <p class="home-deck">{{ article.deck }}</p>
-  <p class="mt-4 text-xs text-muted"><time datetime="{{ article.published_at }}">{{ article.published_display }}</time> · {{ article.reading_time }} · Merit Research</p>
+{% block full_bleed_hero %}
+<section class="pavilion-band">
+  <div class="pavilion-band-inner">
+    <a class="pavilion-backlink" href="{% url 'articles_index' %}">← All articles</a>
+    <p class="pavilion-eyebrow">{{ article.eyebrow }}</p>
+    <h1 class="pavilion-band-title">{{ article.title }}</h1>
+    <p class="pavilion-deck">{{ article.deck }}</p>
+    <p class="pavilion-meta-line"><time datetime="{{ article.published_at }}">{{ article.published_display }}</time> · {{ article.reading_time }} · Merit Research</p>
+  </div>
 </section>
-
+{% endblock %}
+{% block content %}
 <div class="grid lg:grid-cols-[1fr_18rem] gap-8 items-start">
   <article class="prose">
     {% block article_body %}{% endblock %}
@@ -20,10 +23,10 @@
     <p class="eyebrow">Explore the archive</p>
     <p class="mt-2 text-sm leading-6 text-muted">Every figure cited in this essay is frozen inside Merit's public snapshots — open the tables and audit the receipts yourself.</p>
     <div class="mt-5 flex flex-col gap-2 text-xs font-bold">
-      <a class="no-underline hover:underline" href="{% url 'awards_index' %}">Hall of Merit (2016–2026) →</a>
-      <a class="no-underline hover:underline" href="{% url 'methodology' %}">Scoring methodology →</a>
-      <a class="no-underline hover:underline" href="{% url 'changelog' %}">Formula changelog →</a>
-      <a class="no-underline hover:underline" href="{% url 'roadmap' %}">Public roadmap →</a>
+      <a class="no-underline hover:text-accent hover:underline" href="{% url 'awards_index' %}">Hall of Merit (2016–2026) →</a>
+      <a class="no-underline hover:text-accent hover:underline" href="{% url 'methodology' %}">Scoring methodology →</a>
+      <a class="no-underline hover:text-accent hover:underline" href="{% url 'changelog' %}">Formula changelog →</a>
+      <a class="no-underline hover:text-accent hover:underline" href="{% url 'roadmap' %}">Public roadmap →</a>
     </div>
   </aside>
 </div>
@@ -31,12 +34,14 @@
 <section class="mt-14 pt-8 border-t border-line">
   <p class="eyebrow">More from Merit</p>
   <h2 class="text-xl mb-5">Read next</h2>
-  <div class="grid md:grid-cols-2 gap-px bg-line border border-line">
+  <div class="grid md:grid-cols-2 gap-4">
     {% for item in other_articles %}
-    <article class="bg-white p-5">
-      <p class="eyebrow">{{ item.eyebrow }}</p>
-      <h3 class="text-base leading-snug"><a class="no-underline hover:underline" href="{% url 'article_detail' item.slug %}">{{ item.title }}</a></h3>
-      <p class="mt-2 text-xs text-muted">{{ item.reading_time }}</p>
+    <article class="article-card p-5">
+      <div>
+        <p class="eyebrow">{{ item.eyebrow }}</p>
+        <h3 class="text-base leading-snug"><a class="no-underline hover:underline text-ink" href="{% url 'article_detail' item.slug %}">{{ item.title }}</a></h3>
+      </div>
+      <p class="text-xs text-muted">{{ item.reading_time }}</p>
     </article>
     {% endfor %}
   </div>

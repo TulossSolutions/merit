@@ -1,4 +1,4 @@
-<tr>
+<tr{% if entry.rank == 1 %} class="is-leader"{% endif %}>
   <td class="rank">#{{ entry.rank }}</td>
   <td class="text-xs">{% include 'components/movement.html' %}</td>
   <td>{% include 'components/player_identity.html' with player=entry.player %}</td>

@@ -59,14 +59,11 @@ def test_category_icon_is_by_name_only_on_home_and_preserves_detail_label(change
     home = client.get("/")
     assert home.status_code == 200
     assert b"NEW category" not in home.content
-    assert b"Changed Player</a>\n" in home.content
-    assert b'class="category-info"' in home.content
-    assert b'href="/methodology/#award-position"' in home.content
-    assert b"Award category changed." in home.content
+    assert b'class="category-info"' not in home.content
+    assert b"Award category changed." not in home.content
     detail = client.get(f"/players/{player.slug}/")
-    assert b"NEW category" in detail.content
-    assert b'aria-describedby="category-change-' in detail.content
-    assert b'role="tooltip"' in detail.content
+    assert b'class="category-info"' not in detail.content
+    assert b"Award category changed." not in detail.content
     assert b'id="award-position"' in client.get("/methodology/").content
     entry.refresh_from_db()
     assert entry.previous_rank is None and entry.movement is None

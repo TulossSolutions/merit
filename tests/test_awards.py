@@ -235,7 +235,7 @@ def test_awards_edition_ceremony_podium_proof_and_guards(client, awards_data):
     assert "Harry Kane" in html and "−4.36" in html
     assert "Champions League · Real Madrid" in html
     assert "1582" in html
-    assert "Incomplete coverage: 170 of 180 completed matches (94.5%)." in html
+    assert "Incomplete coverage:" not in html
     assert "← 2024 Merit" in html
     assert "2026 Merit →" not in html
     assert 'command="--copy"' in html and 'role="status"' in html
@@ -338,7 +338,9 @@ def test_site_wide_integration_nav_callout_badges_seo_and_sitemap(client, awards
     home_html = client.get(reverse("home")).content.decode()
     nav = home_html.split('<nav aria-label="Main navigation">', 1)[1].split("</nav>", 1)[0]
     assert f'href="{reverse("awards_index")}"' in nav
-    assert "The 2025 Merit laureates are finalized." in home_html
+    assert "Hall of Merit" in home_html
+    assert "finalized edition" in home_html
+    assert reverse("awards_edition", args=[2025]) in home_html
     assert "Kylian Mbappé" not in home_html
     assert "Alisson Becker" not in home_html
 

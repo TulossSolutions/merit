@@ -1,48 +1,55 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="player-head">
-  <div class="flex items-start gap-4">
-    {% if player.image_url %}<img class="player-image" src="{{ player.image_url }}" alt="{{ player.name }}">{% endif %}
-    <div>
-      <p class="eyebrow">{% if entry %}{{ entry.get_position_display }}{% if entry.category_change_notice and entry.movement_state != 'new_category' %}{% include 'components/category_notice.html' %}{% endif %}{% else %}{{ player.get_primary_position_display }}{% endif %}</p>
-      <h1>{{ player.name }}</h1>
-      <p class="mt-2 text-sm text-muted">{{ entry.team.name|default:'Team unavailable' }}{% if player.nationality_code %} · {{ player.nationality_code }}{% endif %}</p>
-      <p class="mt-2 text-xs text-muted">{% if entry %}{% include 'components/movement.html' %}{% if entry.category_change_notice and entry.movement_state == 'new_category' %}{% include 'components/category_notice.html' %}{% endif %} · {% endif %}{{ score.minutes|default:0 }} minutes · {{ score.appearances|default_if_none:'—'|default:'—' }} appearances</p>
-      {% if merit_awards %}
-      <div class="merit-honour-bar" aria-label="Merit awards won">
-        <a class="merit-honour-pill" href="{% url 'awards_index' %}">{% if merit_awards|length > 1 %}{{ merit_awards|length }}× Merit Winner{% else %}Merit Winner{% endif %}</a>
-        {% for award in merit_awards %}
-          <a class="merit-honour-year" href="{% url 'awards_edition' award.year %}">{{ award.year }} · {{ award.role_singular }}</a>
-        {% endfor %}
+{% block full_bleed_hero %}
+<section class="pavilion-band">
+  <div class="pavilion-band-inner dossier-head">
+    <div class="dossier-identity">
+      {% with mono=player.name|slice:":2"|upper %}
+        {% include 'awards/partials/medallion.html' with player=player monogram=mono size='lg' %}
+      {% endwith %}
+      <div class="min-w-0">
+        <p class="pavilion-eyebrow">{% if entry %}{{ entry.get_position_display }}{% else %}{{ player.get_primary_position_display }}{% endif %}</p>
+        <h1 class="pavilion-band-title">{{ player.name }}</h1>
+        <p class="pavilion-meta-line">{{ entry.team.name|default:'Team unavailable' }}{% if player.nationality_code %} · {{ player.nationality_code }}{% endif %}{% if entry %} · {% include 'components/movement.html' %}{% endif %} · {{ score.minutes|default:0 }} min · {{ score.appearances|default_if_none:'—'|default:'—' }} apps</p>
+        {% if merit_awards %}
+        <div class="dossier-honour-bar" aria-label="Merit awards won">
+          <a class="dossier-honour-pill" href="{% url 'awards_index' %}">{% if merit_awards|length > 1 %}{{ merit_awards|length }}× Merit Winner{% else %}Merit Winner{% endif %}</a>
+          {% for award in merit_awards %}
+            <a class="dossier-honour-year" href="{% url 'awards_edition' award.year %}">{{ award.year }} · {{ award.role_singular }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if seasons %}
+        <div class="pavilion-controls mt-4">
+          <form method="get" action="{% url 'player_detail' player.slug %}" class="pavilion-select-box">
+            <label class="pavilion-select-label" for="player-season">Season:</label>
+            <select id="player-season" name="season" class="pavilion-select" onchange="this.form.submit()">
+              {% for season in seasons %}<option value="{{ season.slug }}"{% if season.pk == selected_season.pk %} selected{% endif %}>{{ season.name }}</option>{% endfor %}
+            </select>
+          </form>
+          {% if entry %}<span class="pavilion-meta-line mt-0">Updated {{ entry.snapshot.cutoff_at|date:'j M Y' }} · Formula v{{ entry.snapshot.formula.version }}</span>{% endif %}
+        </div>
+        {% endif %}
       </div>
-      {% endif %}
-      {% if seasons %}
-      <form method="get" action="{% url 'player_detail' player.slug %}" class="mt-4">
-        <label for="player-season">Season</label>
-        <select id="player-season" name="season" onchange="this.form.submit()">
-          {% for season in seasons %}<option value="{{ season.slug }}"{% if season.pk == selected_season.pk %} selected{% endif %}>{{ season.name }}</option>{% endfor %}
-        </select>
-      </form>
-      <p class="mt-2 text-xs text-muted">Updated {{ entry.snapshot.cutoff_at|date:'j M Y' }} · Formula v{{ entry.snapshot.formula.version }}</p>
-      {% endif %}
     </div>
+    {% if entry %}
+    <div class="dossier-scorebox">
+      <span class="dossier-rank">Rank #{{ entry.rank }}</span>
+      <strong class="dossier-score">{{ entry.score|floatformat:2 }}</strong>
+      <span class="dossier-score-label">Merit score</span>
+    </div>
+    {% endif %}
   </div>
-  {% if entry %}
-  <div class="hero-score">
-    <span>Rank #{{ entry.rank }}</span>
-    <strong>{{ entry.score|floatformat:2 }}</strong>
-    <span>Merit score</span>
-  </div>
-  {% endif %}
 </section>
+{% endblock %}
 
+{% block content %}
 {% if score and score.eligible %}
 <section>
   <div class="section-heading">
     <div><p class="eyebrow">Why this rank?</p><h2>Score breakdown</h2></div>
     <p>Formula v{{ score.formula.version }}</p>
   </div>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Score breakdown table">
     <table>
       <thead><tr><th scope="col">Metric</th><th scope="col"><abbr title="The player's season-to-date metric value, usually normalized per 90 minutes where stated.">Value</abbr></th><th scope="col"><abbr title="Position-relative score from 0 to 100; higher is better after accounting for metric direction.">Percentile</abbr></th><th scope="col"><abbr title="The metric's original share of the formula before coverage adjustments; 0.30 means 30%.">Base weight</abbr></th><th scope="col"><abbr title="The metric's share after unavailable metrics are excluded and the remaining weights are redistributed; 0.30 means 30%.">Effective weight</abbr></th></tr></thead>
       <tbody>{% for key,metric in score.metric_breakdown.items %}{% include 'components/metric_breakdown_row.html' with metric=metric %}{% endfor %}</tbody>
@@ -53,15 +60,15 @@
     <p class="eyebrow">Context</p>
     <h2>Match environment</h2>
     <dl class="context-grid lg:grid-cols-2">
-      <div><dt><abbr title="Average pre-match Elo rating of the opponents faced. Higher values mean stronger opponents.">Average opponent Elo</abbr></dt><dd>{{ score.context_summary.average_opponent_elo|default_if_none:'—'|floatformat:1 }}</dd></div>
+      <div><dt><abbr title="Average pre-match Elo rating of opponents faced (season baseline 1500; opponent strength bonus caps at 1900 Elo / 1.10× and floors at 1100 Elo / 0.90×). Higher values mean stronger opponents.">Average opponent Elo</abbr></dt><dd>{{ score.context_summary.average_opponent_elo|default_if_none:'—'|floatformat:1 }}</dd></div>
       <div><dt><abbr title="Average multiplier applied to context-adjusted counting metrics, reflecting opponent strength, competition and league context; 1.000 is neutral.">Average context factor</abbr></dt><dd>{{ score.context_summary.average_context_factor|default_if_none:'—'|floatformat:3 }}</dd></div>
     </dl>
-    <div class="table-wrap mt-6"><table aria-label="Minutes by covered competition">
+    <div class="table-wrap mt-6" tabindex="0" role="region" aria-label="Minutes by covered competition"><table>
       <thead><tr><th scope="col">Competition</th><th scope="col">Minutes</th></tr></thead>
       {% for group in minutes_breakdown %}
       <tbody>
         <tr><th scope="rowgroup" colspan="2">{{ group.label }}</th></tr>
-        {% for row in group.rows %}<tr><td>{{ row.competition }}</td><td>{{ row.minutes }}</td></tr>{% endfor %}
+        {% for row in group.rows %}<tr><td>{{ row.competition }}</td><td class="tabular-nums">{{ row.minutes }}</td></tr>{% endfor %}
       </tbody>
       {% endfor %}
       <tfoot><tr><th scope="row">Total minutes</th><td>{{ score.minutes }}</td></tr></tfoot>
@@ -74,25 +81,25 @@
 
 {% if achievements.enabled %}
 <section class="mt-12">
-  <div class="section-heading"><h2>Title campaign contribution</h2><p>Achievement score: {{ achievements.score|floatformat:2 }}</p></div>
-  <p>Participation is weighted by match context across the winning team's full campaign, including matches missed.</p>
-  <div class="table-wrap"><table>
+  <div class="section-heading"><div><p class="eyebrow">Achievements</p><h2>Title campaign contribution</h2></div><p>Achievement score: {{ achievements.score|floatformat:2 }}</p></div>
+  <p class="text-sm text-muted mb-4">Participation is weighted by match context across the winning team's full campaign, including matches missed.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Title campaign contribution"><table>
     <thead><tr><th scope="col">Competition</th><th scope="col">Winning team</th><th scope="col">Campaign contribution</th><th scope="col">Title points</th><th scope="col">Earned points</th></tr></thead>
-    <tbody>{% for campaign in achievements.campaigns %}<tr><td>{{ campaign.competition }}</td><td>{{ campaign.team }}</td><td>{{ campaign.contribution_percent|floatformat:2 }}%</td><td>{{ campaign.title_points }}</td><td>{{ campaign.earned_points|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="5">No verified titles earned by this player at this cutoff.</td></tr>{% endfor %}</tbody>
+    <tbody>{% for campaign in achievements.campaigns %}<tr><td>{{ campaign.competition }}</td><td>{{ campaign.team }}</td><td class="tabular-nums">{{ campaign.contribution_percent|floatformat:2 }}%</td><td class="tabular-nums">{{ campaign.title_points }}</td><td class="tabular-nums font-bold">{{ campaign.earned_points|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No verified titles earned by this player at this cutoff.</td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
 {% endif %}
 
 <section class="mt-12">
-  <div class="section-heading"><h2>Season history</h2><p>Latest published ranking in each season.</p></div>
+  <div class="section-heading"><div><p class="eyebrow">Archive</p><h2>Season history</h2></div><p>Latest published ranking in each season.</p></div>
   {% if season_history %}
-  <div class="table-wrap"><table>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Season ranking archive"><table>
     <thead><tr><th scope="col">Season</th><th scope="col">Role</th><th scope="col">Rank</th><th scope="col">Score</th><th scope="col">Updated</th></tr></thead>
     <tbody>
       {% for historical in season_history %}
-      <tr{% if historical.snapshot.season_id == selected_season.pk %} class="font-bold"{% endif %}>
-        <td><a href="{% url 'player_detail' player.slug %}?season={{ historical.snapshot.season.slug }}"{% if historical.snapshot.season_id == selected_season.pk %} aria-current="page"{% endif %}>{{ historical.snapshot.season.name }}</a></td>
-        <td>{{ historical.get_position_display }}</td><td>#{{ historical.rank }}</td><td>{{ historical.score|floatformat:2 }}</td><td>{{ historical.snapshot.cutoff_at|date:'j M Y' }}</td>
+      <tr{% if historical.snapshot.season_id == selected_season.pk %} class="is-leader font-bold"{% endif %}>
+        <td><a class="no-underline hover:underline" href="{% url 'player_detail' player.slug %}?season={{ historical.snapshot.season.slug }}"{% if historical.snapshot.season_id == selected_season.pk %} aria-current="page"{% endif %}>{{ historical.snapshot.season.name }}</a></td>
+        <td>{{ historical.get_position_display }}</td><td class="tabular-nums">#{{ historical.rank }}</td><td class="tabular-nums font-bold">{{ historical.score|floatformat:2 }}</td><td class="text-muted">{{ historical.snapshot.cutoff_at|date:'j M Y' }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -106,15 +113,15 @@
     <p>{% if selected_season %}{{ selected_season.name }} · {% endif %}Better ranks appear higher.</p>
   </div>
   {% if chart_points %}
-  <div class="border-y border-line py-5 overflow-x-auto">
+  <div class="card overflow-x-auto">
     <svg viewBox="0 0 1000 320" role="img" aria-label="Season ranking position over time, with better ranks higher" style="display:block;width:100%;height:auto;min-width:700px;max-height:24rem">
       <title>{{ player.name }} season ranking progression</title>
-      <line x1="72" y1="40" x2="72" y2="260" stroke="#d1d5db"/>
-      <line x1="72" y1="260" x2="960" y2="260" stroke="#d1d5db"/>
-      {% for tick in chart_ranks %}<line x1="72" y1="{{ tick.y }}" x2="960" y2="{{ tick.y }}" stroke="#eef0f2"/><text x="60" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-size="12">#{{ tick.value }}</text>{% endfor %}
+      <line x1="72" y1="40" x2="72" y2="260" stroke="#e5e0d5"/>
+      <line x1="72" y1="260" x2="960" y2="260" stroke="#e5e0d5"/>
+      {% for tick in chart_ranks %}<line x1="72" y1="{{ tick.y }}" x2="960" y2="{{ tick.y }}" stroke="#f3efe6"/><text x="60" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle" fill="#5a606e" font-size="12">#{{ tick.value }}</text>{% endfor %}
       <polyline points="{% for point in chart_points %}{{ point.x }},{{ point.y }} {% endfor %}" fill="none" stroke="#111318" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
       {% for point in chart_points %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="4.5" fill="#c6a252"><title>{{ point.item.snapshot.cutoff_at|date:'j M Y' }}: rank #{{ point.item.rank }}, score {{ point.item.score|floatformat:2 }}</title></circle>{% endfor %}
-      {% for tick in chart_dates %}<text x="{{ tick.x }}" y="294" text-anchor="middle" fill="#6b7280" font-size="11">{{ tick.item.snapshot.cutoff_at|date:'j M Y' }}</text>{% endfor %}
+      {% for tick in chart_dates %}<text x="{{ tick.x }}" y="294" text-anchor="middle" fill="#5a606e" font-size="11">{{ tick.item.snapshot.cutoff_at|date:'j M Y' }}</text>{% endfor %}
     </svg>
   </div>
   {% else %}
@@ -123,5 +130,4 @@
 </section>
 
 <a class="button mt-8" href="{% url 'compare' %}?a={{ player.slug }}" rel="nofollow">Compare this player</a>
-{% include 'components/coverage_notice.html' with snapshot=entry.snapshot %}
 {% endblock %}

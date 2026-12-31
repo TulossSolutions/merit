@@ -1,26 +1,90 @@
 {% if different_positions %}<div class="notice">These scores are normalized within different position cohorts and are not directly comparable.</div>{% endif %}
-<div class="compare-grid">
-  {% for row in rows %}
-  <section class="card">
-    {% if row %}
-      <div class="flex items-start justify-between gap-4 pb-4 border-b border-line">
-        <div><p class="eyebrow">#{{ row.rank }} in role</p><h2>{{ row.player.name }}</h2><p class="mt-1 text-xs text-muted">{{ row.minutes }} minutes</p></div>
-        <strong class="text-3xl font-black tabular-nums{% if row.compare_best_score %} compare-best-value{% endif %}"{% if row.compare_best_score %} data-best-value="true"{% endif %}>{% if row.compare_best_score %}<span class="sr-only">Best score: </span>{% endif %}{{ row.score|floatformat:2 }}</strong>
-      </div>
-      <dl class="mt-4 divide-y divide-line">
-        {% for key,metric in row.metric_breakdown.items %}
-        <div class="grid grid-cols-[1fr_auto] gap-4 py-2.5 text-sm{% if key in row.compare_best_metric_keys %} compare-best{% endif %}"{% if key in row.compare_best_metric_keys %} data-best-value="true"{% endif %}>
-          <dt>{{ metric.label }}</dt>
-          <dd class="text-right tabular-nums">{% if metric.raw_value != None %}{{ metric.raw_value|floatformat:2 }}{% else %}—{% endif %} <span class="text-muted">· p{% if metric.percentile != None %}{{ metric.percentile|floatformat:1 }}{% else %}—{% endif %} · w {{ metric.effective_weight|floatformat:2 }}</span>{% if key in row.compare_best_metric_keys %}<span class="compare-best-marker">Best</span>{% endif %}</dd>
+<div class="compare-results">
+  {% if rows.0 and rows.1 and not different_positions %}
+  <div class="compare-toolbar">
+    <label class="compare-toggle" for="compare-highlight-best">
+      <input id="compare-highlight-best" class="compare-toggle-input" type="checkbox" checked>
+      <span class="compare-toggle-track" aria-hidden="true"></span>
+      <span>Highlight best</span>
+    </label>
+  </div>
+  {% endif %}
+  <div class="compare-grid">
+    {% for row in rows %}
+    <section class="card">
+      {% if row %}
+        <div class="flex items-start justify-between gap-4 pb-4 border-b border-line">
+          <div class="min-w-0">
+            <p class="eyebrow">#{{ row.rank }} in role · {{ row.get_position_display }}</p>
+            <h2>{{ row.player.name }}</h2>
+            <p class="mt-1 text-xs text-muted">{{ row.team.name|default:'Team unavailable' }} · {{ row.minutes }} minutes</p>
+          </div>
+          <strong class="text-3xl font-bold tabular-nums{% if row.compare_best_score %} compare-best-value{% endif %}"{% if row.compare_best_score %} data-best-value="true"{% endif %}>{% if row.compare_best_score %}<span class="sr-only">Best score: </span>{% endif %}{{ row.score|floatformat:2 }}</strong>
         </div>
-        {% endfor %}
-        <div class="grid grid-cols-[1fr_auto] gap-4 py-2.5 text-sm"><dt>Average opponent Elo</dt><dd class="tabular-nums">{{ row.context_summary.average_opponent_elo|default_if_none:'—'|floatformat:1 }}</dd></div>
-        <div class="grid grid-cols-[1fr_auto] gap-4 py-2.5 text-sm"><dt>Average context factor</dt><dd class="tabular-nums">{{ row.context_summary.average_context_factor|default_if_none:'—'|floatformat:3 }}</dd></div>
-      </dl>
-    {% else %}
-      <p class="text-sm text-muted">Select a ranked player.</p>
-    {% endif %}
-  </section>
-  {% endfor %}
+
+        <div class="compare-section">
+          <h3 class="compare-section-head">Performance metrics</h3>
+          <dl class="divide-y divide-soft">
+            {% for key,metric in row.compare_active_metrics %}
+            <div class="grid grid-cols-[1fr_auto] gap-4 py-2 text-sm{% if key in row.compare_best_metric_keys %} compare-best{% endif %}"{% if key in row.compare_best_metric_keys %} data-best-value="true"{% endif %}>
+              <dt>{{ metric.label }}</dt>
+              <dd class="text-right tabular-nums">{% if metric.raw_value != None %}{{ metric.raw_value|floatformat:2 }}{% else %}—{% endif %} <span class="text-muted">· p{% if metric.percentile != None %}{{ metric.percentile|floatformat:1 }}{% else %}—{% endif %} · w {{ metric.effective_weight|floatformat:2 }}</span></dd>
+            </div>
+            {% empty %}
+            <p class="py-2 text-xs text-muted">No active metrics recorded.</p>
+            {% endfor %}
+          </dl>
+        </div>
+
+        <div class="compare-section">
+          <h3 class="compare-section-head">Match context</h3>
+          <dl class="divide-y divide-soft">
+            <div class="grid grid-cols-[1fr_auto] gap-4 py-2 text-sm"><dt>Average opponent Elo</dt><dd class="tabular-nums">{{ row.context_summary.average_opponent_elo|default_if_none:'—'|floatformat:1 }}</dd></div>
+            <div class="grid grid-cols-[1fr_auto] gap-4 py-2 text-sm"><dt>Average context factor</dt><dd class="tabular-nums">{{ row.context_summary.average_context_factor|default_if_none:'—'|floatformat:3 }}</dd></div>
+          </dl>
+        </div>
+
+        {% if row.compare_achievements.enabled or row.compare_achievements.campaigns %}
+        <div class="compare-section">
+          <div class="compare-section-head-row">
+            <h3 class="compare-section-head">Trophies &amp; achievement points</h3>
+            {% if row.compare_achievements.score != None %}<span class="text-xs font-bold tabular-nums text-ink">{{ row.compare_achievements.score|floatformat:1 }} / 100</span>{% endif %}
+          </div>
+          {% if row.compare_achievements.campaigns %}
+          <ul class="compare-trophy-list">
+            {% for campaign in row.compare_achievements.campaigns %}
+            <li>
+              <div class="min-w-0">
+                <strong>{{ campaign.competition }}</strong>
+                <span class="block text-xs text-muted">{{ campaign.team }} · {{ campaign.contribution_percent|floatformat:0 }}% campaign</span>
+              </div>
+              <span class="compare-trophy-pts">+{{ campaign.earned_points|floatformat:2 }} / {{ campaign.title_points }} pts</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="py-2 text-xs text-muted">No verified titles earned in this season at this cutoff.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if row.compare_inactive_metrics %}
+        <details class="compare-inactive-details">
+          <summary>Unavailable in this season ({{ row.compare_inactive_metrics|length }})</summary>
+          <dl class="divide-y divide-soft mt-2">
+            {% for key,metric in row.compare_inactive_metrics %}
+            <div class="grid grid-cols-[1fr_auto] gap-4 py-1.5 text-xs text-muted">
+              <dt>{{ metric.label }}</dt>
+              <dd class="text-right tabular-nums">{% if metric.raw_value != None %}{{ metric.raw_value|floatformat:2 }}{% else %}—{% endif %} · w {{ metric.effective_weight|floatformat:2 }}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </details>
+        {% endif %}
+      {% else %}
+        <p class="text-sm text-muted">Select a ranked player.</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
 </div>
-{% include 'components/coverage_notice.html' %}

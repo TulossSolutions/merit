@@ -222,7 +222,9 @@ def test_absent_profile_is_reported_excluded_and_never_invented():
     with patch.object(ApiFootballProvider,"_request") as request:
         response=Client().get(f"/rankings/attackers/?season={season.slug}")
     request.assert_not_called()
-    assert response.status_code==200 and b"not assigned a guessed position" in response.content
+    assert response.status_code==200 and b"not assigned a guessed position" not in response.content
+    methodology=Client().get("/methodology/")
+    assert methodology.status_code==200 and b"excluded for missing verified profile position or review" in methodology.content
     ingest_fixture_bundle(provider.normalize_fixture(RawProviderPayload.objects.filter(resource_type="fixture").first().payload),
         season.competitionseason_set.first(),"api_football",retain_raw=False)
     unknown.player.refresh_from_db()

@@ -137,6 +137,22 @@ def compare(request):
     a=players.filter(slug=request.GET.get("a","")).first(); b=players.filter(slug=request.GET.get("b","")).first(); rows=[]
     for player in (a,b): rows.append(RankingEntry.objects.filter(snapshot=snapshot,player=player).select_related("player","team").first() if player and snapshot else None)
     comparison_highlights(rows)
+    for row in rows:
+        if not row:
+            continue
+        active_metrics=[]
+        inactive_metrics=[]
+        for key,metric in (row.metric_breakdown or {}).items():
+            eff=metric.get("effective_weight") or 0
+            if metric.get("active",True) is not False and eff>0:
+                active_metrics.append((key,metric))
+            else:
+                inactive_metrics.append((key,metric))
+        active_metrics.sort(key=lambda item: (-(item[1].get("effective_weight") or 0), item[1].get("label") or item[0]))
+        inactive_metrics.sort(key=lambda item: item[1].get("label") or item[0])
+        row.compare_active_metrics=active_metrics
+        row.compare_inactive_metrics=inactive_metrics
+        row.compare_achievements=(row.context_summary or {}).get("achievements") or {}
     template="players/partials/compare_workspace.html" if request.headers.get("HX-Request")=="true" else "players/compare.html"
     season_label=f"{snapshot.season.name} " if snapshot else ""
     description=(f"Compare {a.name} and {b.name}: {season_label}football performance on Merit. "

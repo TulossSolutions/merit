@@ -1,112 +1,141 @@
 {% extends 'base.html' %}
-{% block content %}
+{% block full_bleed_hero %}
+<section class="pavilion-hero" aria-labelledby="home-hero-title">
+  <div class="pavilion-hero-inner">
+    <p class="pavilion-eyebrow">Weekly performance index</p>
+    <div class="pavilion-hero-title-row">
+      <h1 id="home-hero-title" class="pavilion-title">No votes.<br>Just performance.</h1>
+      {% if season_watermark %}<span class="pavilion-watermark" aria-hidden="true">{{ season_watermark }}</span>{% endif %}
+    </div>
+    <p class="pavilion-deck">Four positional rankings normalized across Europe's top leagues and Champions League.</p>
 
-<section class="home-intro">
-  <div>
-    <p class="eyebrow">Weekly performance ranking</p>
-    <h1>{% if snapshot %}{{ snapshot.season.name }} Merit Rankings{% else %}Current Merit Rankings{% endif %}</h1>
-    <p class="home-deck">Performance by role, normalized and adjusted for context. Every score can be explained.</p>
+    <div class="pavilion-controls">
+      {% if snapshot %}
+      <form method="get" action="{% url 'home' %}" class="pavilion-select-box">
+        <label class="pavilion-select-label" for="home-season">Season:</label>
+        <select id="home-season" name="season" class="pavilion-select" onchange="this.form.submit()">
+          {% for season in seasons %}
+            <option value="{{ season.slug }}"{% if season.pk == snapshot.season_id %} selected{% endif %}>{{ season.name }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+      {% if latest_award %}
+      <a class="pavilion-cta" href="{% url 'awards_edition' latest_award.year %}">Explore {{ latest_award.year }} Awards <span aria-hidden="true">→</span></a>
+      {% else %}
+      <a class="pavilion-cta" href="{% url 'awards_index' %}">Hall of Merit <span aria-hidden="true">→</span></a>
+      {% endif %}
+    </div>
+
+    {% if snapshot %}
+    <div class="pavilion-podium-head">
+      <p class="pavilion-podium-label">#1 Current leaders</p>
+    </div>
+
+    <div class="pavilion-leaders-grid">
+      {% for group in role_groups %}
+        <article class="pavilion-leader-card is-{{ group.position|lower }}">
+          {% if group.leader %}
+            {% with entry=group.leader %}
+            <span class="pavilion-leader-medallion">
+              {% if entry.player.image_url %}
+                <img src="{{ entry.player.image_url }}" alt="{{ entry.player.name }}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                <span class="pavilion-leader-monogram" hidden aria-hidden="true">{{ entry.monogram }}</span>
+              {% else %}
+                <span class="pavilion-leader-monogram" aria-hidden="true">{{ entry.monogram }}</span>
+              {% endif %}
+            </span>
+            <div class="pavilion-leader-body">
+              <a class="pavilion-leader-role" href="{% url 'ranking' group.slug %}?season={{ snapshot.season.slug }}">{{ group.role_singular }}</a>
+              <h2 class="pavilion-leader-name">
+                <a href="{% url 'player_detail' entry.player.slug %}?season={{ snapshot.season.slug }}">{{ entry.player.name }}</a>
+              </h2>
+              <p class="pavilion-leader-club">
+                {% if entry.team.logo_url %}<img class="pavilion-club-crest" src="{{ entry.team.logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">{% endif %}
+                <span class="truncate">{{ entry.team.name|default:'Club unavailable' }}</span>
+              </p>
+              <div class="pavilion-leader-meter">
+                <div class="pavilion-leader-score-row">
+                  <span class="pavilion-score-label">Points</span>
+                  <span class="pavilion-score-value">
+                    <strong>{{ entry.score|floatformat:2 }}</strong>
+                    <span class="pavilion-score-max">/ 100</span>
+                    {% if entry.movement_state != 'new_category' and entry.movement_state != 'no_baseline' %}
+                      <span class="pavilion-leader-meta">{% include 'components/movement.html' %}</span>
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="pavilion-score-track" aria-hidden="true">
+                  <span class="pavilion-score-fill" style="width: {{ entry.score|floatformat:1 }}%;"></span>
+                </div>
+              </div>
+            </div>
+            {% endwith %}
+          {% else %}
+            <div class="pavilion-leader-body">
+              <a class="pavilion-leader-role" href="{% url 'ranking' group.slug %}?season={{ snapshot.season.slug }}">{{ group.role_singular }}</a>
+              <p class="pavilion-meta-line mt-2">Rankings are being prepared for this season.</p>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+    {% endif %}
   </div>
-
-  {% if snapshot %}
-  <dl class="snapshot-meta" aria-label="Current ranking snapshot">
-    <div>
-      <dt>Updated</dt>
-      <dd>{{ snapshot.cutoff_at|date:'j M Y' }}</dd>
-    </div>
-    <div>
-      <dt>Formula</dt>
-      <dd>v{{ snapshot.formula.version }}</dd>
-    </div>
-    <div>
-      <dt><label for="home-season">Season</label></dt>
-      <dd>
-        <form method="get" action="{% url 'home' %}">
-          <select id="home-season" name="season" onchange="this.form.submit()">
-            {% for season in seasons %}
-              <option value="{{ season.slug }}"{% if season.pk == snapshot.season_id %} selected{% endif %}>{{ season.name }}</option>
-            {% endfor %}
-          </select>
-        </form>
-      </dd>
-    </div>
-  </dl>
-  {% endif %}
 </section>
+{% endblock %}
 
-<section class="leaders" aria-labelledby="leaders-title">
-  <div class="section-heading">
-    <div>
-      <p class="eyebrow">Current leaders</p>
-      <h2 id="leaders-title">Four roles. One standard.</h2>
-    </div>
-    <p>Ranked against players in the same positional cohort.</p>
-  </div>
+{% block content %}
+<section class="leaders" aria-labelledby="challengers-title">
+  <h2 id="challengers-title" class="home-section-kicker">Live challengers · #2–#5</h2>
 
-  <div class="ranking-grid">
-    {% for position,items in groups.items %}
-      <section class="ranking-card">
+  <div class="challenger-grid">
+    {% for group in role_groups %}
+      <section class="ranking-card role-{{ group.position|lower }}">
         <header class="ranking-card-head">
-          <div>
-            <h3>{{ position }}</h3>
-          </div>
+          <h3 class="ranking-card-title">{{ group.role_plural }}</h3>
         </header>
 
-        {% if items %}
+        {% if group.challengers %}
           <ol class="leader-list">
-            {% for entry in items %}
+            {% for entry in group.challengers %}
               <li>
-                <span class="rank-pill {% if entry.rank == 1 %}is-first{% endif %}">{{ entry.rank }}</span>
-
+                <span class="leader-rank-num">{{ entry.rank }}</span>
+                <span class="leader-move">{% if entry.movement_state != 'new_category' %}{% include 'components/movement.html' %}{% endif %}</span>
                 <div class="leader-player">
-                  <a href="{% url 'player_detail' entry.player.slug %}?season={{ snapshot.season.slug }}">{{ entry.player.name }}</a>
-                  {% if entry.category_change_notice %}{% include 'components/category_notice.html' %}{% endif %}
+                  <a href="{% url 'player_detail' entry.player.slug %}?season={{ snapshot.season.slug }}">{{ entry.player.name }}</a><span class="leader-club">({{ entry.team.name|default:'Club unavailable' }})</span>
                 </div>
-
-                <div class="leader-score">
-                  <strong>{{ entry.score|floatformat:2 }}</strong>
-                  {% if entry.movement_state != 'new_category' %}{% include 'components/movement.html' %}{% endif %}
-                </div>
+                <strong class="leader-score">{{ entry.score|floatformat:2 }}</strong>
               </li>
             {% endfor %}
           </ol>
-
-          <a class="ranking-link" href="{% if position == 'FWD' %}{% url 'ranking' 'attackers' %}{% elif position == 'MID' %}{% url 'ranking' 'midfielders' %}{% elif position == 'DEF' %}{% url 'ranking' 'defenders' %}{% else %}{% url 'ranking' 'goalkeepers' %}{% endif %}?season={{ snapshot.season.slug }}">
-            View full ranking <span aria-hidden="true">→</span>
-          </a>
+        {% elif group.leader %}
+          <div class="compact-empty">Only one ranked player published in this role for this snapshot.</div>
         {% else %}
           <div class="compact-empty">Rankings are being prepared for this season.</div>
         {% endif %}
+
+        <a class="ranking-link" href="{% url 'ranking' group.slug %}{% if snapshot %}?season={{ snapshot.season.slug }}{% endif %}">
+          View full ranking <span aria-hidden="true">→</span>
+        </a>
       </section>
     {% endfor %}
   </div>
 </section>
 
-{% if latest_award %}
-<section class="award-callout" aria-labelledby="award-callout-title">
-  <div>
-    <p class="eyebrow">Hall of Merit</p>
-    <h2 id="award-callout-title">The {{ latest_award.year }} Merit laureates are finalized.</h2>
-    <p>{{ latest_award.winners|length }} role award{{ latest_award.winners|length|pluralize }} from the completed {{ latest_award.season.name }} season — no votes, just performance.</p>
-  </div>
-  <div class="award-callout-actions">
-    <a class="button" href="{% url 'awards_edition' latest_award.year %}">View {{ latest_award.year }} Ceremony</a>
-    <a class="text-xs font-black text-ink no-underline hover:text-accent whitespace-nowrap" href="{% url 'awards_index' %}">All winners →</a>
-  </div>
-</section>
-{% endif %}
-
-<section class="method-strip">
-  <div>
-    <p class="eyebrow">Why this rank?</p>
-    <h2>The score is the result. The methodology is the explanation.</h2>
-  </div>
-  <div>
-    <p>Statistics are normalized by role, adjusted using pre-match context, and published as immutable weekly snapshots. No hidden provider rating decides the order.</p>
-    <a href="{% url 'methodology' %}">Read the methodology <span aria-hidden="true">→</span></a>
+<section class="hall-strip" aria-labelledby="hall-strip-title">
+  <h2 id="hall-strip-title" class="hall-strip-title">
+    Hall of Merit{% if award_years %} <span class="hall-strip-sub">· {{ award_years|length }} finalized edition{{ award_years|length|pluralize }} ({{ award_years|last }}–{{ award_years|first }})</span>{% else %} <span class="hall-strip-sub">· Completed season laureates</span>{% endif %}
+  </h2>
+  <div class="hall-strip-actions">
+    {% if award_years %}
+    <nav class="hall-year-chips" aria-label="Completed award editions">
+      {% for year in award_years|slice:":6" %}
+        <a class="hall-year-chip{% if latest_award and year == latest_award.year %} is-latest{% endif %}" href="{% url 'awards_edition' year %}">{{ year }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <a class="hall-strip-link" href="{% url 'awards_index' %}">Enter Hall of Merit <span aria-hidden="true">→</span></a>
   </div>
 </section>
-
-{% include 'components/coverage_notice.html' %}
-
 {% endblock %}

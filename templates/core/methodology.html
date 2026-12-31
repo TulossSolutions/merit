@@ -1,80 +1,262 @@
 {% extends 'base.html' %}
-{% block content %}
-<section class="intro">
-  <p class="eyebrow">Transparent by design</p>
-  <h1>Methodology</h1>
-  <p class="home-deck">The ranking is deterministic, role-specific, context-aware and versioned. The result should always be explainable from the underlying data.</p>
+{% block full_bleed_hero %}
+<section class="pavilion-band">
+  <div class="pavilion-band-inner">
+    <p class="pavilion-eyebrow">Transparent by design{% if formula %} · Formula v{{ formula.version }}{% endif %}</p>
+    <h1 class="pavilion-band-title">Methodology</h1>
+    <p class="pavilion-deck">Merit is deterministic, role-specific, context-aware, and versioned. Every score is computed from explicit weights and auditable match data.</p>
+  </div>
 </section>
+{% endblock %}
 
-<div class="grid lg:grid-cols-[1fr_18rem] gap-8 items-start">
-  <div class="prose">
-    <p>Positions are ranked separately. External match statistics are normalized per 90, and positive counts are adjusted for pre-match opponent Elo, domestic league strength, and Champions League stage. Metrics become percentiles within the same position cohort.</p>
-    <h2 id="award-position">Award position: player profile, not match formation</h2>
-    <p>From formula v1.4, a player's award category comes from <code>/players/profiles.position</code>: Attacker, Midfielder, Defender or Goalkeeper. Tactical match labels do not move a winger into the midfield ranking. Every covered club and national-team appearance is aggregated once into that player's profile category, including appearances with a different match-position label.</p>
-    <p>The current verified profile position is used for all imported seasons. This is a consistent award-classification policy, not proof of the player's historical position in each year. Profile evidence and the category used are recorded with the score and frozen in its published snapshot.</p>
-    <p>From v1.5, when the API profile position is unavailable, an explicitly reviewed position can supply the award category across imported seasons. Manual reviews retain their reviewer, date and source-file hash and are labeled separately from verified API evidence. A known API profile always takes priority, and catalog refreshes do not erase manual reviews. Players without either source remain excluded, never guessed from match data; invalid provider ID 0 remains excluded pending identity repair. Explicitly approved duplicate provider IDs resolve to one canonical player while original raw evidence is retained. Corrections produce new ranking snapshots; earlier formulas and already-published snapshots remain unchanged.</p>
-    <p>From v1.6, an explicitly approved, player-specific award-position override can supersede a known API profile. Michael Olise (API-Football ID 19617) has an owner-reviewed Attacker category for all imported seasons. This exception records its reviewer and approval-source hash in the immutable formula; the original Midfielder profile and its evidence remain unchanged. Other players keep the profile-first, reviewed-fallback policy. Refreshes preserve the active exception, and corrected rankings are published as new snapshots rather than rewriting history. Scoring weights and trophy rules are unchanged.</p>
-    <p>From v3.0, each active metric uses a 50/50 blend of positional rank percentile and a bounded z-score (&minus;4&sigma; to +4&sigma; → 0 to 100) so exceptional outliers keep their real separation without skewing the scale. Rates and per-90 counts use Empirical-Bayes shrinkage toward the positional mean (450&nbsp;&times;&nbsp;season progress minutes for counts, 20 attempts for rates, 10 matches for clean sheets, 4 penalties faced for penalty save rate with neutral prior credit when zero penalties are faced). Availability follows a piecewise curve from 0–85 up to 2,700&nbsp;&times;&nbsp;progress minutes and 85–100 up to 4,050&nbsp;&times;&nbsp;progress minutes. Per-90 denominators count only matches where that metric is tracked, so early qualifiers without xG do not dilute league-phase rates. From v3.1, standard count metrics divide by total season minutes (treating omitted zero-event rows on historical API-Football seasons as zero rather than dropping or inflating players), while only the five match-gated enrichment metrics (expected goals, G&nbsp;&minus;&nbsp;xG, expected assists, total progression, and goals prevented) use tracked-match minutes. Non-domestic knockout context weights widen to 1.05 (group), 1.07 (playoff), 1.10 (round of 16), 1.15 (quarterfinal), 1.20 (semifinal), 1.12 (third-place), and 1.25 (final), capped at 1.35 total match context. On 2026/27+ Bzzoiro seasons, v3.0 adds expected goals, finishing overperformance (G&nbsp;&minus;&nbsp;xG), expected assists, goals prevented, penalty save rate, total progression, tackles won (falling back to total tackles on earlier seasons), outfielder blocks, dribbled past, and disciplinary card points (yellow = 1, red = 3).</p>
-    <p>From v4.0, Merit emphasizes sustained season impact and parity across all four positions: performance/availability shifts to 82%/18% (curve 0–75 up to 2,700&nbsp;&times;&nbsp;progress minutes, 75–100 up to 4,500&nbsp;&times;&nbsp;progress minutes), count shrinkage rises to 1,080&nbsp;&times;&nbsp;progress minutes, opponent Elo widens to [0.85, 1.20] (divisor 2,000), and knockout stage weights widen to 1.10 (playoff), 1.20 (R16), 1.35 (quarterfinal), 1.50 (semifinal), 1.20 (third-place), and 1.75 (final), capped at 1.90 total context. Trophies rise to 10% (points cap 12), while UEFA Nations League is re-weighted from 5 to 2 title points so a two-match Final Four never equals a Champions League or World Cup. Defenders add stage-weighted opponent-adjusted team goals conceded (13%), stage-weighted clean-sheet rate (9%), and goal involvements (goals + assists, 7%); goalkeepers apply stage weights to goals prevented, save percentage, clean-sheet rate, and opponent-adjusted goals conceded, plus 1% assists &amp; key passes; attackers shift weight from dribbles (3%) and key passes (5%) into goals (36%) and xG (12%). Award positions use 2-of-3 consensus (owner overrides → linked Bzzoiro profile corroborated by career minutes → career match-minute consensus for unlinked historical players with a 95% guard on FWD&rarr;MID), and a per-domestic-league coverage gate (&ge;80% of club leagues) disables metrics missing across whole leagues.</p>
-    <p>Missing provider metrics are disabled cohort-wide below {{ formula.config.coverage_threshold|default:'0.15' }} coverage and their weight is redistributed; absence is never silently treated as zero. The base score blends performance (92%) and availability (8%), while eligibility minutes scale with season progress. Rankings are versioned snapshots: daily backfill publications simulate the eventual weekly updates, and movement compares with the preceding published snapshot in the same season.</p>
+{% block content %}
+<div class="method-layout">
+  <aside class="method-sidebar">
+    <nav class="method-nav" aria-label="Methodology sections">
+      <p class="card-kicker">On this page</p>
+      <a href="#weights">Formula weights</a>
+      <a href="#scoring-model">Scoring &amp; context</a>
+      <a href="#award-position">Award positions</a>
+      <a href="#trophies">Trophies &amp; tournaments</a>
+      <a href="#coverage-and-overrides">Data coverage &amp; overrides</a>
+    </nav>
 
-    <h2>National tournaments and award periods</h2>
-    <p>Alongside the five domestic leagues and Champions League, Merit supports the World Cup, Euros, Copa América, Africa Cup of Nations, Asian Cup, CONCACAF Gold Cup and UEFA Nations League wherever player statistics are available. Coverage is checked per provider edition, not assumed from the competition name. Separate qualification competitions and friendlies are not included in this archive scope; qualifiers bundled into an edition are retained and identified by stage.</p>
-    <p>National-team appearances belong to the award period of the actual match date, not simply the provider's edition label. June and July tournaments close the season just ended: the 2026 World Cup belongs to 2025/26, while the December 2022 World Cup belongs to 2022/23. Multi-year editions can therefore contribute performance to more than one season. A title belongs to the period in which it is awarded, and its contribution uses the entire winning campaign.</p>
-    <p>Club and national teams have separate Elo pools. National teams do not affect domestic league-strength comparisons, and national league-strength multipliers stay at 1. Centralized national-tournament matches and Nations League final-four matches are treated as neutral, with no nominal home advantage; Nations League home-and-away rounds retain home advantage. National performance-stage factors are 1.00 for group/qualification/playoff rounds, 1.05 for round of 16, 1.08 for quarterfinals, 1.10 for semifinals and 1.15 for the final. Existing club performance-context rules are preserved.</p>
+    <div class="method-roadmap-card">
+      <p class="eyebrow">Community input</p>
+      <h2 class="text-base font-bold">Suggest a formula change</h2>
+      <p class="mt-2 text-xs leading-5 text-muted">Think a weight, metric, or position rule is off? Vote on proposals or submit your own idea on the Roadmap.</p>
+      <a class="button w-full mt-4 text-xs" href="{% url 'roadmap' %}#suggestion">Suggest a change →</a>
+      <a class="block mt-2.5 text-center text-xs font-semibold text-muted no-underline hover:text-ink" href="{% url 'roadmap' %}">View &amp; vote on roadmap</a>
+    </div>
 
-    <h2>Trophies: participation, not reputation</h2>
-    {% if formula.config.achievements.enabled %}
-    <p>Formula v{{ formula.version }} includes a {% widthratio formula.config.achievements.weight 1 100 %}% achievement component. Historical snapshots retain the formula with which they were published.</p>
-    {% else %}
-    <p>The v1.3 trophy rules are implemented and activate only when the required competition outcomes and winning campaigns are verified. The active formula shown below does not yet include trophies. Existing published snapshots are not rewritten.</p>
-    {% endif %}
-    <ul>
-      <li>A completed domestic league title is worth 3 points; Champions League and the seven included national-team titles are worth 5 points.</li>
-      <li>Each title's points are multiplied by the player's normalized campaign contribution, not granted to everyone on the winning squad.</li>
-      <li>Earned points are summed and capped at 10, then converted to an achievement score from 0 to 100.</li>
-      <li>The final score is 95% of the existing performance/availability blend plus 5% achievement score.</li>
-    </ul>
-    <p><code>participation = min(1, player minutes / available match minutes)</code><br><code>campaign contribution = sum(participation × stage weight) / sum(stage weight)</code></p>
-    <p>The denominator includes every match in the winning team's campaign, including games the player missed. A registered player who never plays receives zero. Extra-time matches use 120 minutes; regulation matches use 90. Penalty-shootout status alone does not establish duration: elapsed-time evidence is required. Goals, assists and other performance metrics are not counted again in trophy credit.</p>
-    <p>Contribution weights are 1.00 for league/group/qualification rounds, 1.10 for knockout playoffs or round of 32, 1.15 for round of 16, 1.30 for quarterfinals, 1.50 for semifinals and 1.75 for the final. Exact provider-stage aliases and these weights are retained in immutable, checksummed policies.</p>
-    <p>League winners require final standings after a complete league campaign; cup winners require a completed title final with an explicit winning team. Titles enter the score only after the award date. Missing outcomes, minutes, player payloads or unknown stages do not become invented points: they block trophy publication and remain recorded for review. The weights are transparent modelling choices, not a claim that every subjective choice disappears.</p>
+    <div class="card">
+      <p class="eyebrow">Open methodology</p>
+      <p class="text-xs leading-5 text-muted">Formula definitions and scoring code are public. Historical rule changes live separately in the changelog.</p>
+      <div class="mt-4 flex flex-col gap-2 text-xs font-bold">
+        <a class="no-underline text-ink hover:text-accent hover:underline" href="https://github.com/TulossSolutions/merit">View source on GitHub →</a>
+        <a class="no-underline text-ink hover:text-accent hover:underline" href="{% url 'changelog' %}">Formula changelog →</a>
+      </div>
+    </div>
+  </aside>
 
-    <h2>Historical coverage and reproducibility</h2>
-    <p>Rankings can be published from covered matches when the provider has no usable player statistics for other completed fixtures. These fixtures are omitted from performance and availability calculations, not turned into zeroes. Each new snapshot freezes its coverage counts and missing competition/stage groups; incomplete snapshots display a coverage warning. Unprocessed fixtures and other data-integrity errors still block publication, and trophy credit still requires the complete winning-team campaign. If provider goal and shot counts contradict each other, the impossible conversion ratio is unavailable; Merit does not invent replacement counts.</p>
-    <p>The archive targets 2015/16–2025/26 across all six club competitions, plus completed 2026/27 matches and available national editions. Import support does not mean every season is already loaded: provider gaps are recorded explicitly. Raw responses are retained, repeated imports skip completed fixtures, and new rankings are published under a new formula version without replacing old snapshots. Player pages explain earned title points and campaign participation from the published snapshot.</p>
-
+  <div class="method-content">
     {% if formula %}
-      <h2>Formula v{{ formula.version }}</h2>
-      {% for position,data in formula.config.positions.items %}
-        <section class="mt-8">
-          <div class="flex items-baseline justify-between gap-4 border-b border-line pb-2 mb-2">
-            <h3 class="!mt-0">{{ position }}</h3>
-            <span class="text-xs text-muted">Position cohort</span>
-          </div>
-          <div class="table-wrap">
+    <section id="weights" class="method-section">
+      <p class="eyebrow">Active formula · v{{ formula.version }}</p>
+      <h2>Formula weights</h2>
+      <p class="method-summary">Every player is ranked strictly inside their own positional cohort. The final score blends normalized match performance, season availability{% if formula_summary.trophy_enabled %}, and verified trophy campaign contribution{% endif %}. For previous formula versions and why rules evolved, see the <a href="{% url 'changelog' %}">Formula changelog</a>.</p>
+
+      <div class="method-blend-grid">
+        <div>
+          <span>Performance</span>
+          <strong>{{ formula_summary.perf_pct }}%</strong>
+          <small>of base score</small>
+        </div>
+        <div>
+          <span>Availability</span>
+          <strong>{{ formula_summary.avail_pct }}%</strong>
+          <small>of base score</small>
+        </div>
+        <div>
+          <span>Trophies</span>
+          <strong>{{ formula_summary.trophy_pct }}%</strong>
+          <small>{% if formula_summary.trophy_enabled %}of final score{% else %}not enabled{% endif %}</small>
+        </div>
+      </div>
+
+      <div class="method-weights-grid">
+        {% for group in position_weight_tables %}
+        <section class="ranking-card {{ group.role_class }}">
+          <header class="ranking-card-head">
+            <h3 class="ranking-card-title">{{ group.role_plural }}</h3>
+          </header>
+          <div class="table-wrap border-0 rounded-none mt-1">
             <table>
-              <thead><tr><th>Metric</th><th>Weight</th></tr></thead>
+              <thead><tr><th scope="col">Metric</th><th scope="col" class="text-right">Weight</th></tr></thead>
               <tbody>
-                {% for metric in data.metrics %}
-                <tr><td>{{ metric.label }}</td><td class="font-black tabular-nums">{% widthratio metric.weight 1 100 %}%</td></tr>
+                {% for metric in group.metrics %}
+                <tr>
+                  <td>{{ metric.label }}</td>
+                  <td class="text-right font-bold tabular-nums">{% widthratio metric.weight 1 100 %}%</td>
+                </tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
         </section>
-      {% endfor %}
+        {% endfor %}
+      </div>
+    </section>
     {% else %}
       {% include 'components/empty_state.html' with message='No active formula has been imported.' %}
     {% endif %}
-  </div>
 
-  <aside class="card lg:sticky lg:top-24">
-    <p class="eyebrow">Open methodology</p>
-    <h2 class="text-xl">Inspect the model</h2>
-    <p class="mt-3 text-sm leading-6 text-muted">The scoring code and formula definitions are public so the ranking can be scrutinized and reproduced.</p>
-    <a class="button mt-5" href="https://github.com/TulossSolutions/merit">View source on GitHub</a>
-    <a class="block mt-4 text-xs font-bold no-underline hover:underline" href="{% url 'changelog' %}">Formula changelog →</a>
-  </aside>
+    <section id="scoring-model" class="method-section">
+      <p class="eyebrow">How scores work</p>
+      <h2>Scoring &amp; match context</h2>
+      <p class="method-summary">External match statistics are normalized per 90 minutes, adjusted for opponent strength and competition stage, shrunk toward the positional mean to tame small samples, and blended into a 0–100 score. Missing provider metrics are disabled cohort-wide and never silently treated as zero.</p>
+
+      <details class="method-details">
+        <summary>Normalization, shrinkage &amp; availability rules</summary>
+        <div class="method-details-body">
+          <ul>
+            <li><strong>Positional scaling:</strong> active metrics combine positional rank percentile and bounded z-scores so genuine outliers retain separation without distorting the cohort scale.</li>
+            {% if formula_summary.shrinkage %}
+            <li><strong>Empirical-Bayes shrinkage:</strong> counts shrink toward the positional mean using <code>{{ formula_summary.shrinkage.count_minutes }} × progress</code> minutes, rates use <code>k={{ formula_summary.shrinkage.rate_prior }}</code> attempts, clean sheets use <code>k={{ formula_summary.shrinkage.clean_sheet_prior }}</code> matches, and penalty save rate uses <code>k={{ formula_summary.shrinkage.penalty_prior }}</code> penalties faced.</li>
+            {% endif %}
+            {% if formula_summary.availability_curve %}
+            <li><strong>Piecewise availability:</strong> scales from <code>0</code> to <code>{{ formula_summary.availability_curve.target_score }}</code> up to <code>{{ formula_summary.availability_curve.target_minutes }} × progress</code> minutes, and from <code>{{ formula_summary.availability_curve.target_score }}</code> to <code>100</code> up to <code>{{ formula_summary.availability_curve.max_minutes }} × progress</code> minutes.</li>
+            {% endif %}
+            <li><strong>Denominators &amp; missing metrics:</strong> standard count metrics divide by total season minutes; match-gated enrichment metrics (xG, G&nbsp;&minus;&nbsp;xG, xA, total progression, goals prevented) use tracked-match minutes only. Metrics below {{ formula_summary.coverage_threshold_pct }}% cohort coverage{% if formula_summary.league_gate_pct %} or below {{ formula_summary.league_gate_pct }}% domestic-league coverage{% endif %} are disabled and their weight is redistributed.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="method-details">
+        <summary>Opponent Elo, league strength &amp; stage context</summary>
+        <div class="method-details-body">
+          <ul>
+            <li><strong>Separate Elo pools:</strong> club and national teams maintain independent Elo ratings (baseline <code>1500</code>). National teams do not affect domestic league-strength multipliers.</li>
+            {% if formula_summary.context_overrides %}
+            <li><strong>Active opponent Elo range:</strong> scaled using divisor <code>{{ formula_summary.context_overrides.opponent_elo_divisor|default:'4000' }}</code>, clamped to <code>[{{ formula_summary.context_overrides.opponent_elo_min|default:'0.90' }}, {{ formula_summary.context_overrides.opponent_elo_max|default:'1.10' }}]</code>. Total match context is capped at <code>{{ formula_summary.context_overrides.max_factor }}×</code>.</li>
+            {% if formula_summary.context_overrides.stage_weights %}
+            <li><strong>Non-domestic stage weights:</strong>
+              {% for stage, weight in formula_summary.context_overrides.stage_weights.items %}{{ stage|title }} <code>{{ weight }}×</code>{% if not forloop.last %} · {% endif %}{% endfor %}.
+            </li>
+            {% endif %}
+            {% else %}
+            <li><strong>Context adjustment:</strong> opponent Elo factor is clamped to <code>[0.90, 1.10]</code>, league strength to <code>[0.95, 1.05]</code>, and total match context to <code>[0.85, 1.20]</code>.</li>
+            {% endif %}
+            <li><strong>Neutral venues:</strong> centralized national tournaments and Nations League final-four matches carry no nominal home advantage.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section id="award-position" class="method-section">
+      <p class="eyebrow">Classification policy</p>
+      <h2>Award positions</h2>
+      <p class="method-summary">Every player is assigned one consistent award category — Attacker, Midfielder, Defender, or Goalkeeper — across all covered club and national-team appearances in a season. Tactical match labels never split a player's season across two rankings.</p>
+
+      <details class="method-details">
+        <summary>Position sources, consensus &amp; identity rules</summary>
+        <div class="method-details-body">
+          <ul>
+            <li><strong>Primary profile source:</strong> player categories originate from verified provider profile endpoints (<code>/players/profiles</code> and linked Bzzoiro profiles), corroborated against career match minutes under the active formula's consensus policy.</li>
+            <li><strong>Reviewed fallback &amp; overrides:</strong> explicit owner-reviewed overrides (see <a href="#coverage-and-overrides">Active position overrides</a> below) supersede ambiguous profiles while preserving original provider evidence and source-file SHA-256 checksums.</li>
+            <li><strong>Strict exclusions:</strong> players without a verified profile, consensus match, or approved review remain excluded rather than guessed from a single match. Invalid provider ID <code>0</code> stays excluded; approved duplicate provider IDs map to one canonical player.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section id="trophies" class="method-section">
+      <p class="eyebrow">Achievements &amp; calendars</p>
+      <h2>Trophies &amp; tournaments</h2>
+      <p class="method-summary">
+        {% if formula.config.achievements.enabled %}
+          Formula v{{ formula.version }} includes a {% widthratio formula.config.achievements.weight 1 100 %}% achievement component. Credit is earned by verified minutes played across a winning campaign, never granted flatly for appearing on a squad list.
+        {% else %}
+          The active formula shown below does not yet include trophies. When enabled, credit is earned by verified minutes played across a winning campaign, never granted flatly for appearing on a squad list.
+        {% endif %}
+      </p>
+
+      <details class="method-details">
+        <summary>Title points, campaign contribution &amp; award periods</summary>
+        <div class="method-details-body">
+          <ul>
+            <li><strong>Title points:</strong> completed domestic league titles earn <code>3</code> points; Champions League and major national-team titles earn <code>5</code> points{% if formula_summary.nations_league_points %} (UEFA Nations League: <code>{{ formula_summary.nations_league_points }}</code> points){% endif %}.{% if formula_summary.trophy_cap %} Total earned points cap at <code>{{ formula_summary.trophy_cap }}</code>.{% endif %}</li>
+            <li><strong>Participation formula:</strong> <code>participation = min(1, player minutes / available match minutes)</code>, weighted across every match in the winning team's campaign including matches missed (<code>1.00</code> group/league, <code>1.10</code> playoff, <code>1.15</code> R16, <code>1.30</code> quarterfinal, <code>1.50</code> semifinal, <code>1.75</code> final).</li>
+            <li><strong>Verification gate:</strong> missing outcomes, minutes, player payloads, or unknown stages do not become invented points — they block trophy publication until resolved.</li>
+            <li><strong>National tournament calendar:</strong> June and July tournaments close the season just ended — the 2026 World Cup belongs to 2025/26, while the December 2022 World Cup belongs to 2022/23.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section id="coverage-and-overrides" class="method-section">
+      <p class="eyebrow">Auditable integrity</p>
+      <h2>Data coverage &amp; position overrides</h2>
+      <p class="method-summary">When a provider lacks usable player statistics for a completed fixture, Merit omits the match rather than turning it into zeroes. Every published season's exact coverage gaps and every owner-approved position override are listed below.</p>
+
+      <details class="method-details"{% if has_incomplete_coverage %} open{% endif %}>
+        <summary>Season-by-season match coverage ({{ coverage_seasons|length }})</summary>
+        <div class="method-details-body space-y-4">
+          {% for item in coverage_seasons %}
+          <div class="coverage-season-card">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <strong class="text-sm">{{ item.season.name }} <span class="text-xs font-normal text-muted">· Formula v{{ item.snapshot.formula.version }}</span></strong>
+              <span class="text-xs font-bold tabular-nums">{% if item.summary.expected %}{{ item.summary.covered }}/{{ item.summary.expected }} ({{ item.summary.percent|floatformat:1 }}%){% else %}Legacy snapshot{% endif %}</span>
+            </div>
+            {% if item.summary.incomplete %}
+              <p class="mt-1.5 text-xs text-muted"><strong>Incomplete coverage: {{ item.summary.covered }} of {{ item.summary.expected }} completed matches ({{ item.summary.percent|floatformat:1 }}%).</strong> Rankings use covered matches only. {{ item.summary.unavailable }} matches lack usable provider player statistics and are omitted, not treated as zero. Trophy credit still requires a complete winning-team campaign.</p>
+              {% if item.summary.gaps %}
+              <details class="mt-2">
+                <summary class="text-xs font-semibold cursor-pointer text-ink">Missing coverage by competition and stage ({{ item.summary.gaps|length }})</summary>
+                <ul class="mt-2 list-disc pl-5 text-xs text-muted space-y-0.5">
+                  {% for gap in item.summary.gaps %}<li>{{ gap.competition }} · {{ gap.stage }}: {{ gap.fixtures }} match{{ gap.fixtures|pluralize:'es' }}</li>{% endfor %}
+                </ul>
+              </details>
+              {% endif %}
+            {% elif item.summary.expected %}
+              <p class="mt-1 text-xs text-muted">Complete match coverage across all tracked fixtures.</p>
+            {% endif %}
+            {% if item.summary.position_profiles.unavailable_players %}
+              <p class="mt-1 text-xs text-muted">{{ item.summary.position_profiles.unavailable_players }} player{{ item.summary.position_profiles.unavailable_players|pluralize }} excluded for missing verified profile position or review.</p>
+            {% endif %}
+          </div>
+          {% empty %}
+          <p class="text-xs text-muted">No published snapshots available.</p>
+          {% endfor %}
+        </div>
+      </details>
+
+      <details class="method-details">
+        <summary>Active position overrides ({{ position_overrides|length }})</summary>
+        <div class="method-details-body">
+          {% if position_overrides %}
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Active position overrides">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Player</th>
+                  <th scope="col">Provider ID</th>
+                  <th scope="col">Position</th>
+                  <th scope="col">Reviewer</th>
+                  <th scope="col">Source &amp; hash</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ov in position_overrides %}
+                <tr>
+                  <td class="font-semibold">
+                    {% if ov.player_slug %}<a class="no-underline hover:underline text-ink" href="{% url 'player_detail' ov.player_slug %}">{{ ov.player_name }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+                  </td>
+                  <td class="text-xs tabular-nums text-muted">{{ ov.identity }}</td>
+                  <td><span class="text-xs font-bold">{{ ov.position }}</span></td>
+                  <td class="text-xs text-muted">{{ ov.reviewer }}</td>
+                  <td class="text-xs text-muted"><code>{{ ov.source_path }}</code> · <code>{{ ov.sha_short }}</code></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p class="text-xs text-muted">No active position overrides in this formula.</p>
+          {% endif %}
+        </div>
+      </details>
+    </section>
+
+    <section class="hall-strip mt-10">
+      <div>
+        <h2 class="hall-strip-title">Think something in this model should change?</h2>
+        <p class="text-xs text-muted mt-1">Formula proposals are voted on publicly and tracked on the Merit Roadmap.</p>
+      </div>
+      <div class="hall-strip-actions">
+        <a class="button text-xs" href="{% url 'roadmap' %}#suggestion">Suggest a formula change →</a>
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}
