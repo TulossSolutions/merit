@@ -5,7 +5,8 @@ from django.db.models import Max, Q
 from django.urls import reverse
 
 from apps.core.articles import ARTICLES
-from apps.football.models import Season
+from apps.football.models import Player, Season
+from apps.ingestion.models import PlayerIdentityAlias
 from apps.rankings.models import RankingEntry, RankingSnapshot
 from apps.rankings.services.awards import POSITION_SLUGS, completed_award_editions
 
@@ -57,18 +58,29 @@ class ArticleSitemap(Sitemap):
 class PlayerSitemap(Sitemap):
     def items(self):
         if not hasattr(self, "_cached_items"):
-            self._cached_items = list(
-                RankingEntry.objects.filter(
-                    snapshot__is_public=True,
-                    snapshot__season__is_published=True,
-                    player__active=True,
-                    player__canonical_identity__isnull=True,
-                )
-                .exclude(player__provider_id="0")
-                .values_list("player__slug")
-                .annotate(latest_published=Max("snapshot__published_at"))
-                .order_by("player_id")
+            snap_ids = list(
+                RankingSnapshot.objects.filter(is_public=True, season__is_published=True)
+                .values_list("id", flat=True)
             )
+            if not snap_ids:
+                self._cached_items = []
+                return self._cached_items
+            latest_by_player = dict(
+                RankingEntry.objects.filter(snapshot_id__in=snap_ids)
+                .values_list("player_id")
+                .annotate(latest_published=Max("snapshot__published_at"))
+            )
+            alias_ids = set(
+                PlayerIdentityAlias.objects.values_list("alias_player_id", flat=True)
+            )
+            eligible_ids = set(latest_by_player) - alias_ids
+            self._cached_items = [
+                (slug, latest_by_player[pid])
+                for pid, slug in Player.objects.filter(id__in=eligible_ids, active=True)
+                .exclude(provider_id="0")
+                .order_by("id")
+                .values_list("id", "slug")
+            ]
         return self._cached_items
 
     def location(self, item):
