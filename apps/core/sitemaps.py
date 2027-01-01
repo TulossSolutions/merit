@@ -20,7 +20,7 @@ class StaticSitemap(Sitemap):
             urls = [(reverse("home"), latest_pub)]
             urls.extend((reverse("ranking", args=[slug]), latest_pub) for slug in POSITION_SLUGS)
             urls.extend(
-                (reverse(name), None)
+                (reverse(name), date(2027, 1, 1) if name == "manifesto" else None)
                 for name in ("compare", "methodology", "roadmap", "manifesto", "changelog")
             )
             self._cached_items = urls

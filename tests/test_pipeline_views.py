@@ -58,12 +58,16 @@ def test_public_pages_and_htmx(pipeline):
     assert b"Tackles won / 90" not in defenders.content
 
     manifesto = client.get("/manifesto/")
-    assert b"Most football arguments start the same way." in manifesto.content
-    assert b"truth outruns narrative" in manifesto.content
+    assert b"Every year, football puts a tuxedo on a popularity contest." in manifesto.content
+    assert b"Over 25,000 matches." in manifesto.content
     assert b"<strong>Merit</strong>" in manifesto.content
-    assert b"Merit: <em>No votes. Just performance.</em>" in manifesto.content
+    assert b"<strong>Merit.</strong> <em>No votes. Just performance.</em>" in manifesto.content
     manifesto_body = manifesto.content.split(b'<article class="prose">', 1)[1].split(b"</article>", 1)[0]
     assert manifesto_body.count(b"<p>") == 14
+    manifesto_cta = manifesto.content.split(b'<nav aria-label="Explore Merit"', 1)[1].split(b"</nav>", 1)[0]
+    assert b'href="/"' in manifesto_cta and b"See this week's leaders" in manifesto_cta
+    assert b'href="/awards/2026/"' in manifesto_cta and b"Explore the 2026 Ceremony" in manifesto_cta
+    assert b'href="/methodology/"' in manifesto_cta and b"Inspect Formula v4.0" in manifesto_cta
     roadmap = client.get("/roadmap/")
     assert roadmap.content.count(b"list-disc") == 4
     player = client.get("/players/demo-player-1/")

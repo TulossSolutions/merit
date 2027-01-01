@@ -268,5 +268,6 @@ def test_sitemap_filters_to_canonical_ranked_pages_and_emits_lastmod(client, pla
 
     first_article_url = f"http://testserver{reverse('article_detail', args=[ARTICLES[0]['slug']])}"
     assert urls[first_article_url] is not None
+    assert urls["http://testserver/manifesto/"] == "2027-01-01"
     season_url = f"http://testserver{reverse('season_archive', args=[player_seasons['current'].slug])}"
     assert urls[season_url] is not None

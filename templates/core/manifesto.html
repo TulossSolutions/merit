@@ -10,32 +10,40 @@
 {% endblock %}
 {% block content %}
 <article class="prose">
-  <p>Most football arguments start the same way. Someone says a player was the best this season. Someone else says another player deserved it more. Everyone has an answer. Almost no one has the same reason. That is part of what makes football beautiful. But it is also what makes some individual awards so difficult to trust.</p>
+  <p>Every year, football puts a tuxedo on a popularity contest. If you have followed the game for more than a decade, you already know the script.</p>
 
-  <p>We live in a world that routinely mistakes reputation for reality. We let closed-door committees decide who was great. We let backroom handshakes write history. We let loud opinions and shifting nostalgia dictate who gets remembered and who gets forgotten.</p>
+  <p>In 2020, football's most famous individual award was cancelled outright. Even though Europe's top leagues and the Champions League finished, and Robert Lewandowski had just delivered the season of his life. In 2013, Franck Ribéry won the treble, only for voting to be extended past a World Cup playoff before the trophy went to Cristiano Ronaldo.</p>
 
-  <p>Every time a quiet master is passed over for a famous story, a little piece of human trust breaks. Every unrewarded effort is a quiet tragedy of human potential. When we stop measuring what people actually <em>do</em> and start measuring what people <em>say</em>, the game loses its soul.</p>
+  <p>Every cycle brings the same circus: voters backing compatriots, ballots disputed by the very people who cast them, and criteria that quietly shift from year to year: team trophies when it suits the favorite, raw goals when it doesn't, and in World Cup years, four weeks of summer spotlight erasing nine months of work.</p>
 
-  <p>We're okay with the fact that truth does not matter as long as you hold the biggest microphone. We're okay with the fact that some awards should be handed to the one that can afford the best PR team. We're okay with the fact that someone's unrelated past achievements carry weight against others current accomplishment. We're okay with the fact that from time to time, rules can be bent to favor some.</p>
+  <p>Behind it all sits a single prize where a goalkeeper who carried a season or a center-back who erased every striker he faced finishes nineteenth. Because saves and clearances don't cut into 15-second clips.</p>
 
-  <p>That's not fair and we need something better.</p>
+  <p>Football arguments are half the joy of the game. The problem isn't that supporters disagree. It's that the sport's biggest honors aren't built to survive a single follow-up question and the rules keep moving while the match is still being played.</p>
 
-  <p>We want a world where truth outruns narrative. We want a world where every sprint, every tackle, every unselfish pass, and every quiet act of discipline is accounted for. We want to look anyone in the eye — from the child on a muddy municipal pitch to the fan alone on a cold stadium — and tell them that work still matters, that sweat is never wasted, and that you do not need a publicist to be named the best or covered with golden balls.</p>
+  <p>That is why we built <strong>Merit</strong>.</p>
 
-  <p>For the first time, we do not have to guess. We do not have to rely on subjective judgment or the shifting moods of a voting panel. We have the light to see everything clearly. We can record the raw reality of performance: weighing the moment, the opponent, the pressure, and the truth of what happened on the grass without prejudice. We can build a mirror that does not flatter, does not lie, and does not care who you were last year.</p>
+  <p>Not one trophy for a PR race, but four positional crowns: attackers judged as attackers, midfielders as midfielders, defenders as defenders, goalkeepers as goalkeepers. Every minute weighed against the strength of the opponent, the league, and the pressure of the stage: a final carrying 1.75× the weight of a routine match, a World Cup weighed honestly alongside the club season rather than rewriting it, and every title counting only for the minutes you actually played to win it.</p>
 
-  <p>Imagine a world where honor is earned, not assigned. A world where supreme performance is proven, not declared. A win is solely based on your merit.</p>
+  <p>Over 25,000 matches. More than 870,000 player-match records across 11 seasons. Every weight published. Every formula change versioned in public. Even every missing fixture disclosed. No extended deadlines. No surprise rule changes. No closed-door ballots.</p>
 
-  <p>That's how we built it and how the platform will be called: <strong>Merit</strong>.</p>
+  <p>You're probably thinking: football isn't a spreadsheet. You're right. No model is perfect. Ours isn't either. Every metric is a choice, and every weight can be debated.</p>
 
-  <p>Not just as a calculation, and not merely as data on a screen. But as an answer.</p>
+  <p>That's the point.</p>
 
-  <p>Merit is a transparent standard for football performance. It is both a weekly, unyielding measure of reality and a prestige trophy you can hold in your hands. Scored with total clarity, explained with absolute proof, and open for the entire world to see, audit and certify. An award that cannot be bought, lobbied for, or stolen by reputation.</p>
+  <p>With a secret vote, disagreement hits a brick wall. With Merit, when one player edges another by 0.01 points, you don't have to wonder who had the louder publicist or whose ballot went missing. You can open the breakdown, inspect the inputs, and challenge the math.</p>
 
-  <p>Here’s to the ones who put in the work when no one is cheering. Here’s to the defender who saves the match in silence, the playmaker whose genius is buried beneath the headlines, and every person who ever watched a game and knew the truth was being ignored.</p>
+  <p>Today, Merit is an open, weekly standard for what actually happened on the grass. It's built to become football's most trusted honor, and one day a physical trophy no campaign can buy. Here's to the goalkeeper who stole ten points in the rain, the holding midfielder whose genius never trended, and every supporter who watched ninety minutes and knew the ballot got it wrong.</p>
 
-  <p>We know the numbers are not perfect. But the era of proof is starting here. Because when we measure what is real, the truth wins and so do we.</p>
+  <p>Keep the tuxedos. Keep the arguments. Just lock the rules and put the proof on the table.</p>
 
-  <p>Merit: <em>No votes. Just performance.</em></p>
+  <p><strong>Merit.</strong> <em>No votes. Just performance.</em></p>
 </article>
+
+<nav aria-label="Explore Merit" class="mt-8 pt-8 border-t border-line flex flex-wrap items-center gap-4 text-sm font-bold" style="max-width:48rem">
+  <a class="no-underline text-ink hover:text-accent hover:underline" href="{% url 'home' %}">See this week's leaders →</a>
+  <span class="text-muted" aria-hidden="true">·</span>
+  <a class="no-underline text-ink hover:text-accent hover:underline" href="{% url 'awards_edition' 2026 %}">Explore the 2026 Ceremony →</a>
+  <span class="text-muted" aria-hidden="true">·</span>
+  <a class="no-underline text-ink hover:text-accent hover:underline" href="{% url 'methodology' %}">Inspect Formula v4.0 →</a>
+</nav>
 {% endblock %}
